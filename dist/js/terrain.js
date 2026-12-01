@@ -90,5 +90,9 @@ const AU_BIOMES = {
 export const AU_BIOME_COLORS = Object.fromEntries(
   Object.entries(AU_BIOMES).map(([key, [hex, weight]]) => [key, [parseHex(hex), weight]]),
 );
+export function settledRange(w, i) {
+  return Boolean(w.raw.au && w.relief[i] === 2 && w.cover[i] === COVER.URBAN && w.pct?.developed);
+}
+
 export const biomeAt = (world, i) => world.au?.biomes?.[world.au.biome[i]];
 export const regionAt = (world, i) => world.au?.regionNames?.[world.au.region[i]];

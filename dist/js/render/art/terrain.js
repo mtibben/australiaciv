@@ -46,7 +46,7 @@
 // Geography: lon/lat come from the world projection (world.json `projection` {min_x, max_y, margin} when present,
 // else the constants of the shipped grid). Worlds without one (the dev gallery) fall back to hash-based choices.
 import { hash01 } from "../../hex.js";
-import { COVER, biomeAt, regionAt, AU_BIOME_COLORS } from "../../terrain.js";
+import { COVER, settledRange, biomeAt, regionAt, AU_BIOME_COLORS } from "../../terrain.js";
 import { FOREIGN } from "../../world.js";
 import { css, mix, shade, parseHex } from "../../color.js";
 import { cityIsDot, SUBURB_ART } from "./city.js";
@@ -153,7 +153,7 @@ function texFamily(w, i) {
   if (biome === "stony" || biome === "saltlake") return "rock";
   if (cv === COVER.ICE) return "snow";
   if (w.raw.au && cv === COVER.EVERGREEN) return "eucalypt";
-  if (pastureSlope(w, i)) return "grass";
+  if (pastureSlope(w, i) || settledRange(w, i)) return "grass";
   if (w.raw.au && rel >= 2) return "rock";
   if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
   switch (cv) {
@@ -597,6 +597,16 @@ function paintField(g, r, x, y, fw, fh, px, furrows) {
   g.stroke();
 }
 
+// Three adjoining parcels in the same colours and furrows as the main cropland layer.
+function paintFieldPlots(g, upx, v) {
+  const r = rng(817 + v * 631);
+  g.transform(0.045, -0.012, 0.019, 0.030, -0.49, -0.13);
+  const px = 1 / (0.04 * upx);
+  paintField(g, r, 0, 0, 10, 8, px, upx >= 30);
+  paintField(g, r, 10.5, 0, 7, 13, px, upx >= 30);
+  paintField(g, r, 0, 8.5, 10, 6, px, upx >= 30);
+}
+
 /**
  * A soft, continuous line of tree crowns along a polyline (hedgerow / windbreak), lit from the upper left.
  * cr = crown radius (in the caller's units); the line casts a shadow down-right.
@@ -738,12 +748,26 @@ function planCell(env, i) {
     }
     return;
   }
-  if (rel === 2 && biome === "suburban" && !city) {
-    // A mixed urban foothill hex can show both its ridge and its settled foreground.
-    up("mtn", mtnStyle(c, false), vary(4, NV_MTN), -0.16, -0.06, 0.78);
-    const block = vary(130, 32);
-    flat("suburbGround", "", block, 0.08, 0.34, 0.56);
-    up("suburbBuild", "", block, 0.08, 0.34, 0.56, 0.62);
+  if (settledRange(w, i)) {
+    // The developed-cover cutoff can select a whole valley with wooded and farmed slopes.
+    const side = h(129) < 0.5 ? -1 : 1;
+    if (coverShare >= 20) {
+      const angle = Math.max(4, Math.min(8, ridgeAngle(w, i)));
+      up("ridge", `au-gum|${angle}|s|2`, vary(58, 6), 0, -0.08, 0.90);
+    } else {
+      up("hill", hillTone(w, COVER.GRASS, i), vary(58, NV_HILL), 0, -0.10, 1.04);
+      if (near && coverShare >= 10) up("clump", treeType, vary(111, 8), -0.24 * side, -0.20, 0.53);
+    }
+    const farmShare = (w.pct.crop?.[i] || 0) + (w.pct.pasture?.[i] || 0);
+    if (farmShare >= 10) {
+      const size = 0.52 + farmShare / 100;
+      flat("fieldPlots", "", vary(110, 8), -0.32 * side, 0.32, size);
+    }
+    if (!city) {
+      const size = 0.60 + w.pct.developed[i] / 200;
+      const block = vary(130, 32);
+      up("suburbBuild", "small", block, 0.27 * side, 0.35, size, 0.64);
+    }
     return;
   }
   if (rel >= 2) return planMountains(c);
@@ -918,7 +942,7 @@ function planMountains(c) {
     }
     for (let d = 0; d < (bridges ? 3 : 0); d++) {
       const j = w.grid.neighbour(i, d);
-      if (j < 0 || w.water[j] || w.relief[j] < 2 || closedForest(w, j) || pastureSlope(w, j) || h(20 + d) > 0.8) continue;
+      if (j < 0 || w.water[j] || w.relief[j] < 2 || closedForest(w, j) || pastureSlope(w, j) || settledRange(w, j) || h(20 + d) > 0.8) continue;
       const [bx, by] = BRIDGE[d];
       up("mtn", style, vary(24 + d, NV_MTN), bx + (h(27 + d) - 0.5) * 0.2, by + 0.2 + (h(30 + d) - 0.5) * 0.1, (0.55 + h(33 + d) * 0.2) * hf);
     }
@@ -1151,6 +1175,7 @@ const SPRITES = {
   dune: { box: { x0: -0.46, y0: -0.2, x1: 0.6, y1: 0.12 }, paint: paintDune },
   barn: { box: { x0: -0.3, y0: -0.36, x1: 0.42, y1: 0.09 }, paint: paintBarn },
   pivot: { box: { x0: -0.38, y0: -0.38, x1: 0.42, y1: 0.4 }, paint: paintPivot },
+  fieldPlots: { box: HEX_BOX, paint: paintFieldPlots },
   pasture: { box: HEX_BOX, paint: paintPasture },
   meadow: { box: HEX_BOX, paint: paintMeadow },
   marsh: { box: HEX_BOX, paint: paintMarsh },

@@ -1,7 +1,7 @@
 // Derived, render-ready data computed once from world.json (+ lens colours on demand).
 // Works with world.json v2 (water / relief / cover / pct / tables) and falls back to v1 (`terrain` codes).
 import { makeGrid, hash01 } from "./hex.js";
-import { V1_TERRAIN, resolveTables, elevColor, OCEAN_DEEP, AU_BIOME_COLORS, biomeAt, regionAt } from "./terrain.js";
+import { V1_TERRAIN, resolveTables, elevColor, OCEAN_DEEP, AU_BIOME_COLORS, settledRange, biomeAt, regionAt } from "./terrain.js";
 import { css, mix, shade, desaturate, rampColor, parseHex, STATE_PALETTE } from "./color.js";
 
 export const WATER = -1;
@@ -135,6 +135,7 @@ function landRGB(w, i) {
   const { elev } = w.raw;
   const cv = w.cover[i];
   let c = cv > 0 && w.coverRGB[cv] ? w.coverRGB[cv] : elevColor(elev[i]);
+  const foothills = settledRange(w, i);
   if (cv > 0 && w.pct) {
     // Blend a little of the cell's mixture, so a farm cell with 40% forest reads greener than a pure one.
     let tot = 0, r = 0, g = 0, b = 0;
@@ -144,10 +145,10 @@ function landRGB(w, i) {
       if (!p || !col) continue;
       tot += p; r += col[0] * p; g += col[1] * p; b += col[2] * p;
     }
-    if (tot > 0) c = mix(c, [r / tot, g / tot, b / tot], 0.3);
+    if (tot > 0) c = mix(c, [r / tot, g / tot, b / tot], foothills ? 1 : 0.3);
   }
   const kind=biomeAt(w.raw,i), biome=AU_BIOME_COLORS[kind];
-  if (biome) c = mix(c, biome[0], biome[1]);
+  if (biome && !foothills) c = mix(c, biome[0], biome[1]);
   if (kind==="dunefield" || kind==="stony" || kind==="mulga") {
     const soil=SOIL_TINT[regionAt(w.raw,i)];
     if(soil)c=mix(c,soil,.45);
@@ -160,7 +161,7 @@ function landRGB(w, i) {
   const rel = w.relief[i];
   if (rel >= 2) {
     const ice = w.raw.au ? cv === 11 : rel === 3;
-    c = mix(c, ice ? [200, 204, 208] : [128, 116, 102], ice ? 0.45 : 0.26);
+    c = mix(c, ice ? [200, 204, 208] : [128, 116, 102], ice ? 0.45 : foothills ? 0.08 : 0.26);
   }
   else if (rel === 1) c = shade(c, -0.05);
   return c;

@@ -64,19 +64,6 @@ const FOREIGN_ALPHA = 0.4;
 const C = parseHex;
 const WARM = [255, 241, 196], COOL = [38, 52, 86];
 
-let eucalyptSheet;
-
-export async function loadEucalyptArt() {
-  const image = new Image();
-  image.src = new URL("../../../assets/eucalypt-groves.webp", import.meta.url).href;
-  try {
-    await image.decode();
-    eucalyptSheet = image;
-  } catch {
-    // The procedural forest works offline when the illustration is unavailable.
-  }
-}
-
 // --- entry point -------------------------------------------------------------------------------------------------
 
 export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) {
@@ -95,7 +82,7 @@ export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) 
   // Bridges join relief across neighbouring hexes; a lone specimen hex (the dev gallery) is drawn without them.
   bridges = bridges ?? !(Array.isArray(cells) && cells.length === 1);
   const env = { w, R, Rpx, lod, upx, bridges, ground: null, upright: null, memo: new Map() };
-  const plans = planCache(w, `${lod}|${upx}|${Rpx}|${bridges}|${!!eucalyptSheet}`);
+  const plans = planCache(w, `${lod}|${upx}|${Rpx}|${bridges}`);
   for (const i of cells) {
     let pl = plans.get(i);
     if (!pl) {
@@ -732,7 +719,7 @@ function planCell(env, i) {
     }
     return;
   }
-  if (eucalyptSheet && w.raw.au && cv === COVER.EVERGREEN) {
+  if (w.raw.au && cv === COVER.EVERGREEN) {
     planEucalyptForest(c);
     return;
   }
@@ -963,31 +950,32 @@ function pastureSlope(w, i) {
   return w.raw.au && w.cover[i] === COVER.PASTURE && (w.relief[i] === 1 || w.relief[i] === 2);
 }
 
+const GUM_COUNTS = { far: 4, mid: 9, near: 15, close: 22 };
+
 function planEucalyptForest({ w, i, h, vary, up, rel, cv, forestPct, lod }) {
-  const side = h(460) < 0.5 ? -1 : 1;
-  const lean = rel ? Math.sin(RIDGE_ANG[ridgeAngle(w, i)]) : 0;
-  const rise = rel * 0.045;
-  const offset = (h(461) - 0.5) * 0.16;
-  const density = Math.min(1, forestPct / 90);
   if (rel) {
-    const tone = hillTone(w, cv, i);
-    up("hill", tone, vary(462, NV_HILL), offset, 0.20, 0.74 + 0.15 * rel, -0.8);
+    const offset = (h(461) - 0.5) * 0.25;
+    up("hill", hillTone(w, cv, i), vary(462, NV_HILL), offset, 0.20, 0.74 + 0.15 * rel, -1);
   }
-  // Keep the main stand in place across zooms. Stagger smaller stands along the slope
-  // so the visible pale trunks and the gaps between crowns survive at regional scale.
-  const variant = vary(463, 4);
-  up("gumGrove", "", variant, offset - side * 0.13, 0.36 - rise, 0.70 + 0.24 * density);
-  if (lod === "far") return;
-  const rear = forestPct >= 65 ? 4 + vary(464, 2) : (variant + 1) % 4;
-  up("gumGrove", "", rear, side * (0.29 + 0.08 * h(465)),
-    0.12 + lean * side * 0.08 - rise, 0.49 + density * 0.20);
-  if (atLeast(lod, "near") && forestPct >= 45) {
-    up("gumGrove", "", (variant + 2) % 4, side * (0.22 + h(466) * 0.14),
-      0.46 + h(467) * 0.12, 0.44 + density * 0.20);
-    if (forestPct >= 70) {
-      up("gumGrove", "", 4 + vary(468, 2), -side * 0.41,
-        0.39 + h(469) * 0.16, 0.42 + h(470) * 0.14);
-    }
+
+  const density = Math.min(1, forestPct / 95);
+  const count = Math.round(GUM_COUNTS[lod] * (0.40 + 0.60 * density));
+  const clearingX = (h(463) - 0.5) * 1.35, clearingY = (h(464) - 0.5) * 1.10;
+  const clearingRadius = 0.12 + (1 - density) * 0.28 + h(465) * 0.20;
+  const roots = [];
+  // Sample the whole pointy hex. Each zoom takes a longer prefix of the same
+  // sequence, keeping roots, crowns and clearings still as the camera moves.
+  for (let k = 0; k < 160 && roots.length < count; k++) {
+    const salt = 500 + 4 * k;
+    const x = (h(salt) - 0.5) * 1.62, y = (h(salt + 1) - 0.5) * 1.88;
+    const top = -1 + Math.abs(x) / Math.sqrt(3);
+    if (Math.abs(y) > -top - 0.055) continue;
+    if (Math.hypot(x - clearingX, y - clearingY) < clearingRadius) continue;
+    if (roots.some(p => Math.hypot(x - p.x, y - p.y) < 0.185)) continue;
+    roots.push({ x, y });
+    // Only the upper part of an edge tree projects into the hex behind it.
+    const height = Math.min(0.32 + 0.31 * h(salt + 2), y - top + 0.22);
+    up("gum", "", vary(salt + 3, 16), x, y, height);
   }
 }
 
@@ -1148,7 +1136,7 @@ function hillTone(w, cv, i) {
 // Boxes are in R units around the stamp's anchor (base point for upright art, hex centre for ground art).
 const HEX_BOX = { x0: -0.92, y0: -1.02, x1: 0.92, y1: 1.02 };
 const SPRITES = {
-  gumGrove: { box: { x0: -0.52, y0: -1, x1: 0.56, y1: 0.05 }, paint: paintGumGrove },
+  gum: { box: { x0: -0.65, y0: -1.18, x1: 0.65, y1: 0.11 }, paint: paintForestGum },
   clump: { box: { x0: -0.54, y0: -0.76, x1: 0.7, y1: 0.18 }, paint: paintClump },
   tree: { box: { x0: -0.2, y0: -0.6, x1: 0.32, y1: 0.1 }, paint: paintTree },
   mtn: { box: { x0: -1.0, y0: -1.46, x1: 1.12, y1: 0.26 }, paint: paintMountain },
@@ -1361,12 +1349,98 @@ function conifTree(g, x, y, h, pal, px, shadow = true, snow = false) {
   }
 }
 
-function paintGumGrove(g, upx, variant) {
-  const side = eucalyptSheet.naturalWidth / 2;
-  softShadow(g, 0.09, -0.04, 0.46, 0.09, 0.32);
-  g.imageSmoothingQuality = "high";
-  g.drawImage(eucalyptSheet, (variant % 2) * side, Math.floor(variant / 2) * side,
-    side, side, -0.5, -1, 1, 1);
+// An inked canopy with a sunlit shoulder and a broken, hanging fringe. Each
+// bough has one readable silhouette, even when reduced to a few screen pixels.
+function gumCrown(g, x, y, width, height, tilt, colours) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.scale(width, height);
+  g.beginPath();
+  g.moveTo(-1, 0.35);
+  g.quadraticCurveTo(-0.91, -0.56, -0.52, -0.53);
+  g.quadraticCurveTo(-0.14, -1.24, 0.28, -0.81);
+  g.quadraticCurveTo(0.87, -0.84, 1, 0.35);
+  g.lineTo(0.76, 0.18);
+  g.quadraticCurveTo(0.73, 0.50, 0.54, 0.76);
+  g.lineTo(0.46, 0.38);
+  g.quadraticCurveTo(0.06, 0.67, -0.13, 0.40);
+  g.lineTo(-0.31, 0.78);
+  g.quadraticCurveTo(-0.37, 0.44, -0.59, 0.37);
+  g.lineTo(-0.79, 0.62);
+  g.closePath();
+  g.fillStyle = colours[0];
+  g.fill();
+  g.save();
+  g.clip();
+  g.beginPath();
+  g.moveTo(-1.1, 0.30);
+  g.quadraticCurveTo(-0.74, 0.38, -0.51, 0.04);
+  g.quadraticCurveTo(-0.25, 0.23, 0.03, -0.10);
+  g.quadraticCurveTo(0.49, 0.06, 0.72, -0.31);
+  g.lineTo(1, -1.3);
+  g.lineTo(-1.1, -1.3);
+  g.closePath();
+  g.fillStyle = colours[1];
+  g.fill();
+  g.beginPath();
+  g.ellipse(-0.36, -0.59, 0.47, 0.20, -0.37, 0, TAU);
+  g.fillStyle = colours[2];
+  g.fill();
+  g.restore();
+  g.restore();
+}
+
+const GUM_LEAVES = [
+  ["#2e5143", "#5e846a", "#a2b584"],
+  ["#2d503f", "#5a7e63", "#90ac87"],
+  ["#3b5942", "#71916b", "#b4bf86"],
+  ["#31554b", "#628b78", "#a4bc97"],
+];
+
+function paintForestGum(g, upx, v) {
+  const r = rng(671 + v * 173);
+  const direction = v % 2 ? 1 : -1;
+  const lean = direction * (0.035 + r() * 0.18);
+  const fork = -0.18 - r() * 0.30;
+  const leaves = GUM_LEAVES[v % GUM_LEAVES.length];
+  const broad = v % 3 !== 1;
+  const spread = broad ? 0.18 + r() * 0.10 : 0.10 + r() * 0.08;
+  const boughs = [
+    [lean - direction * spread, -0.50 - r() * 0.22, 0.17 + r() * 0.09],
+    [lean + direction * spread * 0.74, -0.68 - r() * 0.12, 0.20 + r() * 0.09],
+    [lean, -0.82 - r() * 0.08, (broad ? 0.25 : 0.19) + r() * 0.08],
+  ];
+  if (v % 4 !== 0) boughs.push([lean - direction * 0.10, -0.69, 0.20 + r() * 0.055]);
+  softShadow(g, 0.14, 0.016, 0.32, 0.074, 0.40);
+  const elbow = lean * 0.4 - direction * 0.08;
+  // A single tapered trunk bends below the fork. Bark in shadow stays warm
+  // and the light face narrows as it reaches the crown.
+  g.beginPath();
+  g.moveTo(-0.065, 0);
+  g.quadraticCurveTo(elbow - 0.012, -0.15, elbow - 0.032, fork);
+  g.lineTo(elbow + 0.032, fork - 0.026);
+  g.quadraticCurveTo(elbow + 0.035, -0.16, 0.041, -0.006);
+  g.closePath();
+  g.fillStyle = "#8b775a";
+  g.fill();
+  g.beginPath();
+  g.moveTo(-0.036, -0.015);
+  g.quadraticCurveTo(elbow - 0.009, -0.17, elbow - 0.014, fork);
+  g.strokeStyle = "#d5c8a4";
+  g.lineWidth = 0.032;
+  g.stroke();
+  for (const [x, y] of boughs) {
+    g.beginPath();
+    g.moveTo(elbow, fork);
+    g.bezierCurveTo(elbow, fork - 0.12, x - 0.04 * direction, y + 0.16, x, y);
+    g.strokeStyle = "#c9bb98";
+    g.lineWidth = 0.039;
+    g.stroke();
+  }
+  for (const [x, y, width] of boughs) {
+    gumCrown(g, x, y, width, width * (0.73 + r() * 0.28), (r() - 0.5) * 0.42, leaves);
+  }
 }
 
 function paintClump(g, upx, v, kind) {

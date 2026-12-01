@@ -166,6 +166,7 @@ function texFamily(w, i) {
   if (biome === "stony" || biome === "saltlake") return "rock";
   if (cv === COVER.ICE) return "snow";
   if (w.raw.au && cv === COVER.EVERGREEN) return "eucalypt";
+  if (pastureSlope(w, i)) return "grass";
   if (w.raw.au && rel >= 2) return "rock";
   if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
   switch (cv) {
@@ -724,6 +725,13 @@ function planCell(env, i) {
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 
+  if (pastureSlope(w, i)) {
+    flat("pasture", rel, vary(110, 8));
+    if (near && forestPct >= 15) {
+      up("clump", treeType, vary(111, 8), (h(112) - 0.5) * 0.78, 0.30 + h(113) * 0.15, 0.41);
+    }
+    return;
+  }
   if (eucalyptSheet && w.raw.au && cv === COVER.EVERGREEN) {
     planEucalyptForest(c);
     return;
@@ -923,7 +931,7 @@ function planMountains(c) {
     }
     for (let d = 0; d < (bridges ? 3 : 0); d++) {
       const j = w.grid.neighbour(i, d);
-      if (j < 0 || w.water[j] || w.relief[j] < 2 || closedForest(w, j) || h(20 + d) > 0.8) continue;
+      if (j < 0 || w.water[j] || w.relief[j] < 2 || closedForest(w, j) || pastureSlope(w, j) || h(20 + d) > 0.8) continue;
       const [bx, by] = BRIDGE[d];
       up("mtn", style, vary(24 + d, NV_MTN), bx + (h(27 + d) - 0.5) * 0.2, by + 0.2 + (h(30 + d) - 0.5) * 0.1, (0.55 + h(33 + d) * 0.2) * hf);
     }
@@ -949,6 +957,10 @@ function mtnStyle({ alpine, cv, desert, snowy, isForest }, plateau) {
 
 function closedForest(w, i) {
   return w.raw.au && (w.cover[i] === COVER.EVERGREEN || w.cover[i] === COVER.DECIDUOUS);
+}
+
+function pastureSlope(w, i) {
+  return w.raw.au && w.cover[i] === COVER.PASTURE && (w.relief[i] === 1 || w.relief[i] === 2);
 }
 
 function planEucalyptForest({ w, i, h, vary, up, rel, cv, forestPct, lod }) {
@@ -2271,7 +2283,84 @@ function paintMeadow(g, upx, v, kind) {
   }
 }
 
-function paintPasture(g, upx, v) {
+// Two overlapping shoulders. The grass parcels and wire fence follow the same
+// curved surface, so their boundaries describe the rise even at regional zoom.
+function paintPastureSlopes(g, upx, variant, relief) {
+  const rise = relief === 2 ? 0.34 : 0.16;
+  for (const rear of [true, false]) {
+    const r = rng(941 + variant * 631 + (rear ? 0 : 977));
+    const phase = r() * TAU;
+    const y0 = rear ? -0.23 : 0.14;
+    const tilt = (r() - 0.5) * 0.26;
+    const crest = x => y0 + tilt * x - rise * (0.60 + 0.45 * Math.cos(3.3 * x + phase) + 0.11 * Math.sin(5.2 * x - phase));
+    const depth = rear ? 0.59 : 0.98;
+    const boundary = (x, t) => crest(x) * (1 - t) + (y0 + depth + tilt * x * 0.3) * t;
+    const trace = (left, right, t, start) => {
+      for (let k = 0; k <= 24; k++) {
+        const x = left + (right - left) * k / 24;
+        if (start && k === 0) g.moveTo(x, boundary(x, t));
+        else g.lineTo(x, boundary(x, t));
+      }
+    };
+    const colours = rear ? ["#809164", "#a0a878", "#929d6a"] : ["#a5b575", "#bdba75", "#99ab69"];
+    const cuts = [-1, -0.49 + r() * 0.34, 0.12 + r() * 0.34, 1];
+    for (let k = 0; k < 3; k++) {
+      g.beginPath();
+      trace(cuts[k], cuts[k + 1], 0, true);
+      trace(cuts[k + 1] + 0.18, cuts[k] + 0.18, 1, false);
+      g.closePath();
+      g.fillStyle = colours[(k + variant) % colours.length];
+      g.fill();
+    }
+    // Light grazes the crest. The foot recedes into the next paddock.
+    g.save();
+    g.beginPath();
+    trace(-1, 1, 0, true);
+    trace(1, -1, 1, false);
+    g.closePath();
+    g.clip();
+    const light = g.createLinearGradient(-0.52, y0 - rise, 0.34, y0 + depth);
+    light.addColorStop(0, "rgba(251,236,164,.35)");
+    light.addColorStop(0.52, "rgba(98,105,60,.05)");
+    light.addColorStop(1, "rgba(50,66,41,.30)");
+    g.fillStyle = light;
+    g.fillRect(-1, -1, 2, 2);
+    if (upx >= 22) {
+      // Short strokes follow the fall of the paddock. At a distance the
+      // individual marks merge into the lit and shaded parts of the slope.
+      for (let k = 0; k < 190; k++) {
+        const x = r() * 2 - 1, y = boundary(x, r());
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + 0.009, y - 0.008 - r() * 0.013);
+        g.strokeStyle = k % 3 ? "rgba(244,232,164,.30)" : "rgba(65,83,49,.26)";
+        g.lineWidth = Math.max(0.004, 0.6 / upx);
+        g.stroke();
+      }
+      const fence = rear ? 0.20 : 0.37;
+      g.beginPath();
+      trace(-1, 1, fence, true);
+      g.strokeStyle = "rgba(74,75,45,.65)";
+      g.lineWidth = Math.max(0.006, 0.74 / upx);
+      g.stroke();
+      g.fillStyle = "#665f44";
+      for (let x = -0.96; x < 1; x += 0.105) {
+        const y = boundary(x, fence);
+        g.fillRect(x, y - 0.022, Math.max(0.008, 0.8 / upx), 0.034);
+      }
+    }
+    g.restore();
+    if (rear && upx >= 22) {
+      const x0 = -0.50 + 0.60 * r();
+      for (let k = 0; k < 5; k++) {
+        const x = x0 + k * 0.061 + r() * 0.025;
+        paintAuTree(g, x, crest(x) + 0.035, 0.07 + r() * 0.043, "au-gum", variant + k, 1 / upx);
+      }
+    }
+  }
+}
+
+function paintPasture(g, upx, v, relief) {
   const r = rng(v * 389 + 17);
   const px = 1 / upx;
   hexClip(g, 0.94);
@@ -2328,9 +2417,10 @@ function paintPasture(g, upx, v) {
       g.stroke();
     });
   }
+  if (relief) paintPastureSlopes(g, upx, v, relief);
   // Hay bales or a few grazing cattle.
   const pts = [];
-  for (let k = 0; k < 4; k++) pts.push([(r() - 0.5) * 1.0, (r() - 0.5) * 0.9]);
+  for (let k = 0; k < 4; k++) pts.push([(r() - 0.5) * 1.0, (r() - 0.5) * 0.9 + (relief ? 0.13 : 0)]);
   pts.sort((p, q) => p[1] - q[1]);
   for (const [x, y] of pts) {
     if (v % 2) {

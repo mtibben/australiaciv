@@ -1918,6 +1918,7 @@ function paintMound(g, { x, y, w, h }, T, r, px, upx) {
   g.strokeStyle = css(T.hi, 0.8);
   g.lineWidth = Math.max(px * 1.4, 0.014);
   g.stroke();
+  return path;
 }
 
 // --- forested ridges ---------------------------------------------------------------------------------------------
@@ -2357,81 +2358,66 @@ function paintMeadow(g, upx, v, kind) {
   }
 }
 
-// Two overlapping shoulders. The grass parcels and wire fence follow the same
-// curved surface, so their boundaries describe the rise even at regional zoom.
+// Rounded grazed spurs above the existing field pattern. Keep each saddle
+// lower than both crests so the silhouettes survive at regional map scale.
 function paintPastureSlopes(g, upx, variant, relief) {
-  const rise = relief === 2 ? 0.34 : 0.16;
-  for (const rear of [true, false]) {
-    const r = rng(941 + variant * 631 + (rear ? 0 : 977));
-    const phase = r() * TAU;
-    const y0 = rear ? -0.23 : 0.14;
-    const tilt = (r() - 0.5) * 0.26;
-    const crest = x => y0 + tilt * x - rise * (0.60 + 0.45 * Math.cos(3.3 * x + phase) + 0.11 * Math.sin(5.2 * x - phase));
-    const depth = rear ? 0.59 : 0.98;
-    const boundary = (x, t) => crest(x) * (1 - t) + (y0 + depth + tilt * x * 0.3) * t;
-    const trace = (left, right, t, start) => {
-      for (let k = 0; k <= 24; k++) {
-        const x = left + (right - left) * k / 24;
-        if (start && k === 0) g.moveTo(x, boundary(x, t));
-        else g.lineTo(x, boundary(x, t));
-      }
-    };
-    const colours = rear ? ["#809164", "#a0a878", "#929d6a"] : ["#a5b575", "#bdba75", "#99ab69"];
-    const cuts = [-1, -0.49 + r() * 0.34, 0.12 + r() * 0.34, 1];
-    for (let k = 0; k < 3; k++) {
-      g.beginPath();
-      trace(cuts[k], cuts[k + 1], 0, true);
-      trace(cuts[k + 1] + 0.18, cuts[k] + 0.18, 1, false);
-      g.closePath();
-      g.fillStyle = colours[(k + variant) % colours.length];
-      g.fill();
-    }
-    // Light grazes the crest. The foot recedes into the next paddock.
+  const r = rng(941 + variant * 631);
+  const side = r() < 0.5 ? -1 : 1;
+  const rise = relief === 2 ? 0.68 : 0.43;
+  const px = 1 / upx;
+  const hills = [
+    { x: -side * (0.24 + 0.09 * r()), y: -0.04, w: 0.45 + 0.12 * r(), h: rise * (0.68 + 0.14 * r()) },
+    { x: side * (0.10 + 0.12 * r()), y: 0.25 + r() * 0.12, w: 0.54 + 0.13 * r(), h: rise * (0.90 + 0.17 * r()) },
+  ];
+  for (const [k, { x, y, w, h }] of hills.entries()) {
+    const seed = 2 * variant + k;
+    const box = { x0: -w - 2 * px, y0: -h - 2 * px, x1: w + 2 * px, y1: h * 0.12 + 2 * px };
+    const hill = getSprite(`grazed-hill:${relief}:${seed}`, upx, box,
+      ctx => paintGrazedHill(ctx, upx, w, h, seed));
     g.save();
-    g.beginPath();
-    trace(-1, 1, 0, true);
-    trace(1, -1, 1, false);
-    g.closePath();
-    g.clip();
-    const light = g.createLinearGradient(-0.52, y0 - rise, 0.34, y0 + depth);
-    light.addColorStop(0, "rgba(251,236,164,.35)");
-    light.addColorStop(0.52, "rgba(98,105,60,.05)");
-    light.addColorStop(1, "rgba(50,66,41,.30)");
-    g.fillStyle = light;
-    g.fillRect(-1, -1, 2, 2);
-    if (upx >= 22) {
-      // Short strokes follow the fall of the paddock. At a distance the
-      // individual marks merge into the lit and shaded parts of the slope.
-      for (let k = 0; k < 190; k++) {
-        const x = r() * 2 - 1, y = boundary(x, r());
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + 0.009, y - 0.008 - r() * 0.013);
-        g.strokeStyle = k % 3 ? "rgba(244,232,164,.30)" : "rgba(65,83,49,.26)";
-        g.lineWidth = Math.max(0.004, 0.6 / upx);
-        g.stroke();
-      }
-      const fence = rear ? 0.20 : 0.37;
-      g.beginPath();
-      trace(-1, 1, fence, true);
-      g.strokeStyle = "rgba(74,75,45,.65)";
-      g.lineWidth = Math.max(0.006, 0.74 / upx);
-      g.stroke();
-      g.fillStyle = "#665f44";
-      for (let x = -0.96; x < 1; x += 0.105) {
-        const y = boundary(x, fence);
-        g.fillRect(x, y - 0.022, Math.max(0.008, 0.8 / upx), 0.034);
-      }
-    }
+    g.translate(x, y);
+    g.rotate(side * (k ? -0.09 : 0.12));
+    softShadow(g, w * 0.17, 0.025, w * 0.92, h * 0.19, 0.23);
+    drawSprite(g, hill, 0, 0, 1);
     g.restore();
-    if (rear && upx >= 22) {
-      const x0 = -0.50 + 0.60 * r();
-      for (let k = 0; k < 5; k++) {
-        const x = x0 + k * 0.061 + r() * 0.025;
-        paintAuTree(g, x, crest(x) + 0.035, 0.07 + r() * 0.043, "au-gum", variant + k, 1 / upx);
-      }
+  }
+}
+
+function paintGrazedHill(g, upx, w, h, seed) {
+  const px = 1 / upx;
+  const pasture = hillPalette(COVER.PASTURE, [172, 185, 112]);
+  const face = paintMound(g, { x: 0, y: 0, w, h }, pasture, rng(613 * seed), px, upx);
+  g.save();
+  g.clip(face);
+  // A paddock wraps around the shoulder. Its lower wire and uprights
+  // follow the same contour as its grass edge.
+  const fieldY = t => -h * (0.12 + 0.47 * (1 - t * t) - 0.17 * t);
+  const edge = new Path2D();
+  edge.moveTo(-w, fieldY(-1));
+  edge.quadraticCurveTo(0, fieldY(0) - 0.47 * h, w, fieldY(1));
+  const field = new Path2D(edge);
+  field.lineTo(w, h);
+  field.lineTo(-w, h);
+  field.closePath();
+  g.fillStyle = seed % 2 ? "rgba(208,192,111,.20)" : "rgba(60,99,52,.19)";
+  g.fill(field);
+  if (upx >= 22) {
+    g.strokeStyle = "rgba(75,69,41,.63)";
+    g.lineWidth = Math.max(0.005, px * 0.78);
+    g.stroke(edge);
+    g.fillStyle = "#71694c";
+    for (let t = -0.9; t < 0.97; t += 0.15) {
+      g.fillRect(t * w, fieldY(t) - 0.019, Math.max(0.007, px * 0.76), 0.027);
     }
   }
+  g.restore();
+  // Let the last part of the slope dissolve into the pasture under the sprite.
+  g.globalCompositeOperation = "destination-in";
+  const foot = g.createLinearGradient(0, -h * 0.34, 0, h * 0.07);
+  foot.addColorStop(0, "black");
+  foot.addColorStop(1, "transparent");
+  g.fillStyle = foot;
+  g.fillRect(-w - 2 * px, -h - 2 * px, 2 * w + 4 * px, 1.12 * h + 4 * px);
 }
 
 function paintPasture(g, upx, v, relief) {

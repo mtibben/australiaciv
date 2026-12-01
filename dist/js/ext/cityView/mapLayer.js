@@ -63,7 +63,7 @@ const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 
 /**
  * createMapLayer(app, {focusRect}) registers the overlays; set(model) shows a city (null: none).
- * focusRect(ctx, cam) → the open city's banner rect on screen (css px) or null: the marks keep out of its way.
+ * focusRect() → the open city's banner rect on screen (css px) or null: the marks keep out of its way.
  * Returns {set, focus(cell), landColor(key), dispose(), animates()}.
  */
 // The border glows and marches for a short while after a city opens, then rests on a still frame, so an idle map
@@ -149,7 +149,7 @@ export function createMapLayer(app, { focusRect = () => null } = {}) {
     if (Rpx < 7) return;
     const onScreen = (sx, sy, pad) => sx > -pad && sy > -pad && sx < cam.w + pad && sy < cam.h + pad;
     ctx.textBaseline = "middle";
-    const banner = cam === app.cam ? focusRect(ctx, cam) : null; // measured for the live view only
+    const banner = cam === app.cam ? focusRect() : null;
     // Draw `fn` in this pass? Under the banner → the "under" pass; else the "over" pass; "all" draws both.
     const mine = (rect) => pass === "all" || (pass === "under") === !!(banner && overlaps(rect, banner));
 

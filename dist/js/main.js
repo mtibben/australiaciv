@@ -2,7 +2,7 @@ import { tileSummary } from "./tileStats.js";
 import { Camera } from "./camera.js";
 import { prepareWorld, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
-import { drawBanners } from "./render/banners.js";
+import { drawBanners, layoutBanners, paintBanners } from "./render/banners.js";
 import { renderTopbar } from "./ui/topbar.js";
 import { showCellTooltip, showCityTooltip, showHtmlTooltip, hideTooltip } from "./ui/tooltip.js";
 import { initLensDock, formatLensValue, lensValueAt } from "./ui/lenses.js";
@@ -251,12 +251,14 @@ async function main() {
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
     drawOverlay(ctx, cam, w, state);
     if (state.highlight) drawHighlight(ctx, cam, w, state, { resourceHits: cache.hits.resources, items: resources?.items, cityById });
-    if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a bottom sheet).
+    // Lay out names before either overlay pass so City View uses the actual winning banner.
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
-    hits = state.mapOptions.cities ? drawBanners(ctx, cam, w, state, nation.yields, nation) : [];
+    const banners = state.mapOptions.cities ? layoutBanners(ctx, cam, w, state, nation.yields, nation) : [];
+    hits = banners.map(b => b.hit);
+    if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMax: 100 });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintBanners(ctx, banners);
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
@@ -1204,6 +1206,7 @@ async function main() {
     loadCounties: () => loadData("counties"),
     w, cam, state, cityById, lensById,
     // drawing
+    bannerHit: city => hits.find(hit => hit.city === city) ?? null,
     requestDraw,
     invalidate() { cache.key = null; invalidateHighlight(); requestDraw(); },
     registerOverlay(o) {

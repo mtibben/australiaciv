@@ -4,6 +4,30 @@ const { chromium } = require("playwright");
 
 const url = process.env.ATLAS_URL || "http://127.0.0.1:8314/";
 
+async function checkBannerPriority(page) {
+  const samples = await page.evaluate(async () => {
+    const { drawBanners } = await import("./js/render/banners.js");
+    const { cam, w, data, cityById } = window.__app;
+    const ctx = document.createElement("canvas").getContext("2d");
+    const large = cityById.get("newcastle"), small = cityById.get("canberra");
+    const remote = cityById.get("darwin");
+    const candidates = [small, remote, large]; // Deliberately outside population order.
+    return [64, 32, 16, 10, 7, 4].map(radius => {
+      // Put both competitors at one screen position, with space elsewhere for Darwin.
+      const camera = { w: cam.w, h: cam.h, scale: radius / w.grid.R,
+        toScreen: (x, y) => [cam.w / 2, y === w.grid.cy(remote.cell) ? 105 : 280] };
+      const state = { cities: candidates, selectedCity: small, hoverCell: small.cell };
+      const hits = drawBanners(ctx, camera, w, state, data.nation.yields, data.nation);
+      return { radius, names: hits.map(h => h.city.id) };
+    });
+  });
+  for (const { radius, names } of samples) {
+    assert.equal(names[0], "newcastle", `Larger centre lost priority at radius ${radius}`);
+    assert.ok(names.includes("darwin"), "A smaller centre should remain where there is room");
+    if (radius < 56) assert.ok(!names.includes("canberra"), "The smaller overlapping label should give way");
+  }
+}
+
 async function checkRaster(page) {
   const samples = await page.evaluate(async () => {
     const { drawStatic } = await import("./js/render/map.js");
@@ -61,6 +85,7 @@ async function checkSelection(browser, mobile) {
   try {
     await page.goto(url);
     await page.waitForFunction(() => window.__app?.extensions?.length === 4);
+    await checkBannerPriority(page);
     const city = await page.evaluate(() => {
       const a = window.__app, grid = a.w.grid;
       const c = a.cityById.get("sydney");
@@ -117,7 +142,7 @@ async function checkSelection(browser, mobile) {
   try {
     await checkSelection(browser, false);
     await checkSelection(browser, true);
-    console.log("Verified city-centre pixels, footprint selection and tile figures on desktop and mobile.");
+    console.log("Verified population-first city banners, city-centre pixels, footprint selection and tile figures on desktop and mobile.");
   } finally {
     await browser.close();
   }

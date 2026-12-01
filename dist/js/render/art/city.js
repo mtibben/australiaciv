@@ -77,8 +77,8 @@ export function cityClass(population) {
 
 // --- palette -------------------------------------------------------------------------------------------------------
 const P = {
-  asphalt: [74, 72, 70], kerb: [182, 176, 160], walk: [196, 190, 174], concrete: [168, 162, 148],
-  lawn: [118, 150, 80], lawnBlock: [128, 160, 88], park: [96, 146, 70], path: [218, 208, 176],
+  asphalt: [75, 76, 76], kerb: [177, 177, 169], walk: [194, 192, 181], concrete: [164, 165, 158],
+  lawn: [118, 150, 80], lawnBlock: [134, 146, 117], park: [96, 146, 70], path: [218, 208, 176],
   plaza: [204, 194, 168], plazaInner: [224, 216, 194], pond: [92, 160, 206],
   tree: [60, 108, 50], treeMid: [82, 132, 60], treeLit: [128, 170, 82], conifer: [44, 88, 54],
   field: [[214, 186, 104], [176, 178, 86], [196, 160, 92], [150, 172, 80]],
@@ -737,7 +737,7 @@ function paintGrid(p, cls, seed, Rpx, capital) {
   g.save();
   hexPath(g, 0, 0, R, 0.97);
   g.clip();
-  const lawn = mix(mix(P.lawn, [96, 128, 66], 0.4), P.concrete, cls.grey * 0.6);
+  const lawn = mix(P.lawnBlock, P.concrete, 0.35 + cls.grey);
   const lg = g.createRadialGradient(-R * 0.08, -R * 0.1, 0, 0, 0, R * 0.97);
   lg.addColorStop(0, css(shade(lawn, 0.04)));
   lg.addColorStop(0.5, css(lawn, 0.96));
@@ -1050,7 +1050,7 @@ function drawPlaza(p, x, y, bh, accent) {
 // Drawn in R units (1 = hex radius) around the cell centre; upx = device px per unit; v = variant; kind "small" is the
 // compact version used on hills. The plan (roads, houses, trees, amenity) is shared by the ground and build sprites.
 
-const SUB_ROOFS = [[164, 71, 58], [107, 111, 122], [138, 90, 60], [79, 93, 110], [179, 107, 69], [91, 74, 68], [128, 64, 54]];
+const SUB_ROOFS = [[155, 91, 72], [104, 110, 114], [154, 154, 143], [79, 85, 91], [168, 123, 92], [99, 93, 87], [121, 129, 132]];
 const SUB_WALLS = [[239, 230, 210], [226, 215, 189], [216, 223, 224], [240, 220, 192], [230, 225, 214]];
 const suburbPlans = new Map();
 
@@ -1185,8 +1185,8 @@ function suburbPlan(v, small) {
     for (let k = 0; k < n; k++) tryTree(cx + (r() - 0.5) * 0.2, cy + (r() - 0.5) * 0.15);
   }
   for (const h of houses) if (r() < 0.3) tryTree(h.x + (r() - 0.5) * 0.06, h.y - 0.075);
-  // Lawn tone varies by variant.
-  const lawn = shade(mix([116, 152, 80], [146, 156, 92], r()), (r() - 0.5) * 0.12);
+  // At hex scale the ground includes roofs and paving between the greener yards.
+  const lawn = shade(mix([137, 146, 128], [156, 153, 144], r()), (r() - 0.5) * 0.12);
   plan = { lim, roads, bulbs, houses, trees, amenity, lawn };
   suburbPlans.set(key, plan);
   return plan;
@@ -1205,7 +1205,7 @@ function paintSuburbGround(g, upx, v, kind) {
   g.shadowColor = css(plan.lawn, 0.85);
   g.shadowBlur = Math.max(1, 0.07 * upx);
   hexPath(g, 0, 0, 1, small ? plan.lim + 0.05 : 0.97);
-  g.fillStyle = css(plan.lawn, 0.9);
+  g.fillStyle = css(plan.lawn, 0.75);
   g.fill();
   g.restore();
   const rr = rng(v * 131 + 7);
@@ -1226,6 +1226,15 @@ function paintSuburbGround(g, upx, v, kind) {
     slope.addColorStop(1, "rgba(43,61,40,.14)");
     g.fillStyle = slope;
     g.fillRect(-1, -1, 2, 2);
+  }
+  // Let garden greens collect around the tree stands on the grey-green ground.
+  for (const tree of plan.trees) {
+    const radius = tree.h * 2;
+    const grass = g.createRadialGradient(tree.x, tree.y, 0, tree.x, tree.y, radius);
+    grass.addColorStop(0, "rgba(111,139,91,.47)");
+    grass.addColorStop(1, "rgba(111,139,91,0)");
+    g.fillStyle = grass;
+    g.fillRect(tree.x - radius, tree.y - radius, 2 * radius, 2 * radius);
   }
   // Amenity ground: a parking lot with stalls, or a playing field with a track.
   const am = plan.amenity;
@@ -1285,10 +1294,10 @@ function suburbRoads(g, plan, px) {
   g.strokeStyle = "rgba(70,66,58,.55)";
   g.stroke(bulbP);
   g.restore();
-  g.strokeStyle = "#b8b4a8";
+  g.strokeStyle = "#bfc0b9";
   g.lineWidth = surface;
   g.stroke(roadP);
-  g.fillStyle = "#b8b4a8";
+  g.fillStyle = "#bfc0b9";
   g.fill(bulbP);
 }
 

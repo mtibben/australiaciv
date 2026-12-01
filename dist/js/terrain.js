@@ -84,8 +84,8 @@ const AU_BIOMES = {
   savanna: ['#9eaa61', .62], rainforest: ['#497647', .61], eucalypt: ['#739151', .58],
   mallee: ['#989861', .70], wheatbelt: ['#bcad62', .52], alpine: ['#9a9e81', .62],
   wetland: ['#709c79', .56], grassland: ['#b4ad62', .62], woodland: ['#919956', .63],
-  heath: ['#a79b70', .59], saltlake: ['#d6c5ad', .87], developed: ['#958b78', .62],
-  coastal: ['#b4b780', .40], suburban: ['#8d9b78', .64],
+  heath: ['#a79b70', .59], saltlake: ['#d6c5ad', .87], developed: ['#93948f', .62],
+  coastal: ['#b4b780', .40], suburban: ['#969c90', .64],
 };
 export const AU_BIOME_COLORS = Object.fromEntries(
   Object.entries(AU_BIOMES).map(([key, [hex, weight]]) => [key, [parseHex(hex), weight]]),

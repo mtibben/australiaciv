@@ -46,7 +46,7 @@ COVER = [
     ("forest", "Eucalypt and closed forest", "#537944"), ("woodland", "Open woodland", "#889449"),
     ("scrub", "Scrub and heath", "#afa366"), ("grassland", "Native grassland", "#aeb45e"),
     ("pasture", "Improved pasture", "#b3bd66"), ("cropland", "Cropping and horticulture", "#c5b35b"),
-    ("wetland", "Wetland", "#608e71"), ("urban", "Built land", "#998e76"),
+    ("wetland", "Wetland", "#608e71"), ("urban", "Built land", "#989993"),
     ("barren", "Bare ground", "#c2a070"), ("ice", "Ice and snow", "#e8eef2")
 ]
 PCT = {"forest": (1, 2, 3), "crop": (7,), "pasture": (6,), "grass": (5,), "shrub": (4,),

@@ -1,0 +1,301 @@
+{
+  "sources": [
+    {
+      "name": "Natural Earth · land and water",
+      "url": "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-1-states-provinces/",
+      "detail": "Natural Earth 1:50 million administrative polygons and river centrelines, public domain. State boundaries were dissolved to create the coast. Coastlines, rivers, freshwater and alkaline lake outlines were clipped and simplified. Selected 1:10 million reef lines show the Great Barrier Reef and Ningaloo regions. Lake outlines describe geographic basins whose water levels vary."
+    },
+    {
+      "name": "National Vegetation Information System 7.0",
+      "url": "https://fed.dcceew.gov.au/datasets/5e70b5afc36a4c458a2cceb313eb3889/about",
+      "detail": "Australia – National Vegetation Information System 2024. © Commonwealth of Australia (Department of Climate Change, Energy, the Environment and Water) 2024, with state and territory custodians. Extant Major Vegetation Groups sampled from a national map export and grouped into atlas terrain classes. CC BY 4.0.",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "name": "IBRA 7.1 · Australian bioregions",
+      "url": "https://www.dcceew.gov.au/environment/land/nrs/science/ibra",
+      "detail": "Australian Government, Department of Climate Change, Energy, the Environment and Water and contributing jurisdictions. Generalised IBRA region polygons supply geographic names and identify the mapped desert bioregions. IBRA 7.1, 2024 update. CC BY 4.0.",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "name": "ABARES · catchment-scale land use",
+      "url": "https://www.agriculture.gov.au/abares/data/web-mapping-services",
+      "detail": "© Commonwealth of Australia (Department of Agriculture, Fisheries and Forestry) 2024. Selected ALUM secondary classes from the national catchment-scale compilation identify modified pasture, cropping and horticulture for the farmland style. Source survey years vary by catchment. CC BY 4.0.",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "name": "Mapzen Terrain Tiles · elevation",
+      "url": "https://registry.opendata.aws/terrain-tiles/",
+      "detail": "Terrarium elevation, metres above sea level, sampled at zoom 6. Original terrain sources include global GMTED2010 and SRTM courtesy of the US Geological Survey (public domain), ETOPO1 courtesy of NOAA (public domain) and Australian terrain © Commonwealth of Australia (Geoscience Australia) 2017 (CC BY 4.0). Resampled for this atlas.",
+      "licenseUrl": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+    }
+  ],
+  "method": "Equal-area pointy hexes have a 20 km circumradius (34.6 km across flats). Spherical Albers projection centred on 132°E, standard parallels 18°S and 36°S. Each hex samples one position, normally its centre. Coastal hexes whose centres fall offshore use an interior point of their largest land fragment. Latitude and longitude describe that sample. Cover and land use are sampled from national 1400 × 1200 raster exports. Terrain gives priority to agricultural and water classes, elevation of at least 800 m, then selected IBRA desert regions, then vegetation. Coastal IBRA samples may use the nearest generalised region within 4 km. The tropical style includes rainforest and vine thickets north of the Tropic of Capricorn, and tropical savanna. Further south, rainforest uses the forest style. Naturally bare ground outside mapped deserts uses the scrub style. Elevation is rounded to the nearest metre; offshore DEM values below −18 m are missing. Mainland, Tasmania and nearby islands are included within 112–154°E and 9–45°S. Smaller territories and islands may lack their own hex at this resolution. All geometry is illustrative at national scale.",
+  "inputs": [
+    {
+      "file": "bioregions.geojson",
+      "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/IBRA7_Regions/FeatureServer/0/query?where=1%3D1&outFields=REG_CODE_7%2CREG_NAME_7&maxAllowableOffset=0.035&outSR=4326&geometryPrecision=3&f=geojson",
+      "sha256": "aaa36f9e78159b6d3ce0386c05d70cfa7e70f7f1e2d3d250ecac1303f0a2d02b"
+    },
+    {
+      "file": "dem-6-52-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/52/35.png",
+      "sha256": "3d16c97d5c93d4a947c2b2b578a647f3d60595fd9c967c1a23a7e7ed674c8ded"
+    },
+    {
+      "file": "dem-6-52-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/52/36.png",
+      "sha256": "67b080a1b06100ea15704bd1222eb2c88ed3c215407c44a94bb9260b60495d59"
+    },
+    {
+      "file": "dem-6-52-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/52/37.png",
+      "sha256": "12929dea482680552fe433afab5be88828632e48d79430e996cd214090083720"
+    },
+    {
+      "file": "dem-6-52-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/52/38.png",
+      "sha256": "ac4f42179fa930021bc9d7d2d0fe958dbf139f2dfc743aa00a2cbe5221d7b0ee"
+    },
+    {
+      "file": "dem-6-53-34.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/53/34.png",
+      "sha256": "9490dc7ac2a77da5159ff2977d662d692640a629af47779b99ccc0351a922338"
+    },
+    {
+      "file": "dem-6-53-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/53/35.png",
+      "sha256": "edf9184f5f1065f3bd8aa1003dfda18cfee8fd0365ae4b74b578221ce471714a"
+    },
+    {
+      "file": "dem-6-53-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/53/36.png",
+      "sha256": "cc98200e5687909eaa6b28827cdbf4aa8a742cfe5828a8ddece7eafed26de89d"
+    },
+    {
+      "file": "dem-6-53-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/53/37.png",
+      "sha256": "10b25d0e3cff9a60b65e8aa6e4f009d790b05c37548b87f6a13ec49109c23a96"
+    },
+    {
+      "file": "dem-6-53-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/53/38.png",
+      "sha256": "ab408c1f1e199deea0469344b8e988b94b6b8c2df130e2b062705f44cbd55255"
+    },
+    {
+      "file": "dem-6-54-34.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/54/34.png",
+      "sha256": "dd565395bed554b5828c43be2e7048563f07836c3259d457c7e018410b189f5f"
+    },
+    {
+      "file": "dem-6-54-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/54/35.png",
+      "sha256": "f4edbefe6390e7ceff2799fc0f9d54153defb145fc4ce1790b6d92b69a9870ea"
+    },
+    {
+      "file": "dem-6-54-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/54/36.png",
+      "sha256": "3d656121925de344ef6898f0db551b89d80e5b83346841edbe46c5da3b19ae26"
+    },
+    {
+      "file": "dem-6-54-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/54/37.png",
+      "sha256": "9cdb4ca1fee776747d31307f9764cb580d000b6fe19d2a036dbd4bca6cedcc3b"
+    },
+    {
+      "file": "dem-6-54-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/54/38.png",
+      "sha256": "3f59a8bd55adc36ad380a17d0daf0cc4d50c1fcaeb82a4e8391a3ebefba74602"
+    },
+    {
+      "file": "dem-6-55-33.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/33.png",
+      "sha256": "fdeaa5f165d6a7cea9f9069c4f386769d2140d16d1b4e6c2a959f4d7848c1ae6"
+    },
+    {
+      "file": "dem-6-55-34.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/34.png",
+      "sha256": "9b359274261600839c7be713b87165eda1ac03c3b2184998ed643c96a102ee82"
+    },
+    {
+      "file": "dem-6-55-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/35.png",
+      "sha256": "77adf0a9d6e8e9c780e835c605ffc275428c000c912da2e34a3cb64d11e1b160"
+    },
+    {
+      "file": "dem-6-55-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/36.png",
+      "sha256": "e0ee268c955f5ac21c840b4d8c3c9cc9e1c044dc43fde308141305662400354e"
+    },
+    {
+      "file": "dem-6-55-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/37.png",
+      "sha256": "87a7812d5003dd87a32f7afaa08d877325eae63de44e010ccf91290ea8dda60c"
+    },
+    {
+      "file": "dem-6-55-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/55/38.png",
+      "sha256": "99100cd1c9c06628ac7f19ac773171c01cd08dd4f5cae7a4cca15cbe5380501b"
+    },
+    {
+      "file": "dem-6-56-33.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/33.png",
+      "sha256": "8bbb9cda320e485890b6501ff818868955628a1ff5b8bf2922e6527cf52cfdc1"
+    },
+    {
+      "file": "dem-6-56-34.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/34.png",
+      "sha256": "53069d74e39e1a9397592cdda5cc63c19e7d329f16afa27d83bd2a2b2747f053"
+    },
+    {
+      "file": "dem-6-56-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/35.png",
+      "sha256": "9fc8e65d3151c88c71b2ea26c386322e9cc05572a83a503d2572bd59a7c83e36"
+    },
+    {
+      "file": "dem-6-56-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/36.png",
+      "sha256": "af689190306ce1f2a4aad6c84601ec411b67851577ddd247ec40dcc3f438a631"
+    },
+    {
+      "file": "dem-6-56-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/37.png",
+      "sha256": "69d1de20ef41ba483c6a0a6e4d6192c3f36af871073db81e15635dead20338de"
+    },
+    {
+      "file": "dem-6-56-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/38.png",
+      "sha256": "ac2410859333494ba36efd6a38cd2cd02ca99af3e29aa10e0c58af904be89f35"
+    },
+    {
+      "file": "dem-6-56-39.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/56/39.png",
+      "sha256": "28b349d145db0ab3358c35c23005c2ac3394214ab6b2816283b384d279c14abe"
+    },
+    {
+      "file": "dem-6-57-33.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/33.png",
+      "sha256": "57fbd5208096b21e1fa1ad1e4de7a791d9c32446dd0ce366eacd37e0bdc6f7e1"
+    },
+    {
+      "file": "dem-6-57-34.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/34.png",
+      "sha256": "65c3f1702c30c3379f4e72fbf8312d202c070848c247b0edc37aa904c07e79a5"
+    },
+    {
+      "file": "dem-6-57-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/35.png",
+      "sha256": "7b095f51659f33876852e5e92cf3eb8ff7793fb5ff88697ecc82d89865ec0c0e"
+    },
+    {
+      "file": "dem-6-57-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/36.png",
+      "sha256": "d8b213ec9850790acae1a91cb28b5b08b132d45c8c19bd9998d3aa04fddf79ee"
+    },
+    {
+      "file": "dem-6-57-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/37.png",
+      "sha256": "86536693fd184d6a38e65d3836b43dd4a0de60d08d695de5d811ece71d5c31b5"
+    },
+    {
+      "file": "dem-6-57-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/38.png",
+      "sha256": "027b45a5d50e3716148ba1f9dc93c337264c6bd065f30bcdc2a2f69f4d1bf4f6"
+    },
+    {
+      "file": "dem-6-57-39.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/39.png",
+      "sha256": "91adf0658c04329387ca7409003117ddefef2ce62b96407999fd627b3158cd55"
+    },
+    {
+      "file": "dem-6-57-40.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/57/40.png",
+      "sha256": "c0d97a4ec22e677ae13e08258e484008246174941bfd8985e36b25595486ff06"
+    },
+    {
+      "file": "dem-6-58-35.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/35.png",
+      "sha256": "851315d7543693422436d7ba20633044345abddc450b227d6f729a9836e3271a"
+    },
+    {
+      "file": "dem-6-58-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/36.png",
+      "sha256": "420f96ef95a2a1caad3e7e1dc79fc46818334fa256067d0994328a4171445ce9"
+    },
+    {
+      "file": "dem-6-58-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/37.png",
+      "sha256": "bf6dc74aeeb84db1f3c945b5e6dda85d033f5683c36c11bf145f724062b02613"
+    },
+    {
+      "file": "dem-6-58-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/38.png",
+      "sha256": "3db0a36cbe9a0db6ec8f69a200c092e0eb4ab75fbfecb9f846cd3527940d8e68"
+    },
+    {
+      "file": "dem-6-58-39.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/39.png",
+      "sha256": "8f1aa6405b7d36a5ca0feba6d716757a43984e82b7c0040a2149af94e96873b1"
+    },
+    {
+      "file": "dem-6-58-40.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/58/40.png",
+      "sha256": "9780624fd4b35a4192140066d77301b38b34464ee268102a5cdf5ad5792031ca"
+    },
+    {
+      "file": "dem-6-59-36.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/59/36.png",
+      "sha256": "d219c4442da9b995d106cfcb677faf03e207e6c9ef6626370487713cdcfdbc43"
+    },
+    {
+      "file": "dem-6-59-37.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/59/37.png",
+      "sha256": "4d9ef90ede99ca7b0d45bafeefa9a03ad7c78247f95c0dfcc257f67b9f1b76b0"
+    },
+    {
+      "file": "dem-6-59-38.png",
+      "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/6/59/38.png",
+      "sha256": "aad3b4db3945000265f04430563c9d421bcade43a66aff8d6d8133f4f84574f4"
+    },
+    {
+      "file": "lakes.zip",
+      "url": "https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_lakes.zip",
+      "sha256": "f28d42c286d96b57a17aac2cbeb432f8c65532c20063495711fbc64e24666df3"
+    },
+    {
+      "file": "landuse-attributes.json",
+      "url": "https://di-daa.img.arcgis.com/arcgis/rest/services/Land_and_vegetation/Catchment_Scale_Land_Use_Secondary/ImageServer/rasterAttributeTable?f=json",
+      "sha256": "868b62adbf1c652b3e9aaaf13afcb0619457fd69a94b0b56a6d848bbe77c1957"
+    },
+    {
+      "file": "landuse.tif",
+      "url": "https://di-daa.img.arcgis.com/arcgis/rest/services/Land_and_vegetation/Catchment_Scale_Land_Use_Secondary/ImageServer/exportImage?bbox=112%2C-45%2C154%2C-9&bboxSR=4326&imageSR=4326&size=1400%2C1200&format=tiff&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D&interpolation=RSP_NearestNeighbor&f=image",
+      "sha256": "44326a514ce180cab4beca0a64bdd99fbc83c0e71f1028cbf40b33ef566cc1b8"
+    },
+    {
+      "file": "reefs.zip",
+      "url": "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_reefs.zip",
+      "sha256": "b29cce160628a9aa243ab9c88d2234d79af97aded495137248059230e36f508c"
+    },
+    {
+      "file": "rivers.zip",
+      "url": "https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_rivers_lake_centerlines.zip",
+      "sha256": "c607d9d7e7702827a7996fff6dc17b87a338c5ed3b52d12c402e0c9669cc7b56"
+    },
+    {
+      "file": "states.zip",
+      "url": "https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_1_states_provinces.zip",
+      "sha256": "61f79e6705e62a55d6bcf698394295a589af5e24a4b2684c6519dd35c1300bf6"
+    },
+    {
+      "file": "symbols.json",
+      "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/NVIS_ext_mvg/MapServer/legend?f=pjson",
+      "sha256": "408716cb9bc3e2a5519463fd17c88514547fca585fd3de6c4e37cb62d4157138"
+    },
+    {
+      "file": "vegetation.png",
+      "url": "https://gis.environment.gov.au/gispubmap/rest/services/ogc_services/NVIS_ext_mvg/MapServer/export?bbox=112%2C-45%2C154%2C-9&bboxSR=4326&imageSR=4326&size=1400%2C1200&format=png32&transparent=true&f=image",
+      "sha256": "a95a266f5dba225c480bbf4ae71af20845a7620dee1195300bf23681f116fb0c"
+    }
+  ]
+}

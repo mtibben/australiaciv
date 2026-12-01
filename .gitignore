@@ -1,0 +1,9 @@
+.openai/
+.env
+.env.*
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+sydney-20km-comparison.jpg
+sydney-grid-options.png

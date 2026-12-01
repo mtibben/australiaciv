@@ -1,0 +1,304 @@
+{
+  "source": "https://www.abs.gov.au/census/find-census-data/datapacks?release=2021&product=GCP&geography=SUA&header=S",
+  "sourceName": "Australian Bureau of Statistics",
+  "year": 2021,
+  "geography": "2021 Significant Urban Area (SUA), usual residence",
+  "unit": "employed residents",
+  "table": "G54 · Industry of employment by age by sex",
+  "method": "Each yield counts residents aged 15 or over by the industry of their main job in the week before the 2021 Census. Groups sum selected, distinct ANZSIC divisions. Other industries are omitted. ABS applies small random adjustments to published counts to protect privacy.",
+  "groups": {
+    "food": "Agriculture, forestry and fishing",
+    "production": "Mining · Manufacturing · Electricity, gas, water and waste services · Construction",
+    "knowledge": "Professional, scientific and technical services · Education and training",
+    "culture": "Arts and recreation services",
+    "commerce": "Wholesale trade · Retail trade · Financial and insurance services"
+  },
+  "cities": {
+    "sydney": {
+      "food": 8765,
+      "production": 319201,
+      "knowledge": 446655,
+      "culture": 34014,
+      "commerce": 434916
+    },
+    "melbourne": {
+      "food": 14248,
+      "production": 412739,
+      "knowledge": 440860,
+      "culture": 43060,
+      "commerce": 411044
+    },
+    "brisbane": {
+      "food": 7853,
+      "production": 204758,
+      "knowledge": 214104,
+      "culture": 18187,
+      "commerce": 181003
+    },
+    "perth": {
+      "food": 7057,
+      "production": 229388,
+      "knowledge": 174959,
+      "culture": 18510,
+      "commerce": 146124
+    },
+    "adelaide": {
+      "food": 7528,
+      "production": 114661,
+      "knowledge": 106651,
+      "culture": 9991,
+      "commerce": 101208
+    },
+    "hobart": {
+      "food": 2072,
+      "production": 16813,
+      "knowledge": 18808,
+      "culture": 2496,
+      "commerce": 14637
+    },
+    "darwin": {
+      "food": 527,
+      "production": 9653,
+      "knowledge": 9585,
+      "culture": 1345,
+      "commerce": 6955
+    },
+    "canberra": {
+      "food": 667,
+      "production": 25866,
+      "knowledge": 53334,
+      "culture": 4798,
+      "commerce": 23617
+    },
+    "alice-springs": {
+      "food": 58,
+      "production": 1470,
+      "knowledge": 2000,
+      "culture": 336,
+      "commerce": 1329
+    },
+    "broome": {
+      "food": 125,
+      "production": 945,
+      "knowledge": 1062,
+      "culture": 117,
+      "commerce": 732
+    },
+    "cairns": {
+      "food": 820,
+      "production": 10638,
+      "knowledge": 9981,
+      "culture": 1175,
+      "commerce": 9637
+    },
+    "townsville": {
+      "food": 428,
+      "production": 14806,
+      "knowledge": 12315,
+      "culture": 1193,
+      "commerce": 11051
+    },
+    "mount-isa": {
+      "food": 26,
+      "production": 3536,
+      "knowledge": 924,
+      "culture": 35,
+      "commerce": 919
+    },
+    "rockhampton": {
+      "food": 366,
+      "production": 7736,
+      "knowledge": 4940,
+      "culture": 287,
+      "commerce": 5051
+    },
+    "mackay": {
+      "food": 340,
+      "production": 10772,
+      "knowledge": 4962,
+      "culture": 342,
+      "commerce": 6117
+    },
+    "gold-coast": {
+      "food": 1630,
+      "production": 59552,
+      "knowledge": 49609,
+      "culture": 9194,
+      "commerce": 50166
+    },
+    "newcastle": {
+      "food": 1438,
+      "production": 47355,
+      "knowledge": 36349,
+      "culture": 2719,
+      "commerce": 34887
+    },
+    "wollongong": {
+      "food": 467,
+      "production": 26384,
+      "knowledge": 23097,
+      "culture": 1860,
+      "commerce": 19485
+    },
+    "dubbo": {
+      "food": 377,
+      "production": 3320,
+      "knowledge": 2609,
+      "culture": 288,
+      "commerce": 2806
+    },
+    "broken-hill": {
+      "food": 67,
+      "production": 1505,
+      "knowledge": 727,
+      "culture": 85,
+      "commerce": 997
+    },
+    "wagga-wagga": {
+      "food": 588,
+      "production": 4470,
+      "knowledge": 4157,
+      "culture": 229,
+      "commerce": 3892
+    },
+    "geelong": {
+      "food": 1458,
+      "production": 26156,
+      "knowledge": 22796,
+      "culture": 2285,
+      "commerce": 22278
+    },
+    "ballarat": {
+      "food": 715,
+      "production": 9652,
+      "knowledge": 8504,
+      "culture": 984,
+      "commerce": 7155
+    },
+    "bendigo": {
+      "food": 751,
+      "production": 9823,
+      "knowledge": 6266,
+      "culture": 677,
+      "commerce": 7259
+    },
+    "mildura": {
+      "food": 2202,
+      "production": 3789,
+      "knowledge": 2889,
+      "culture": 221,
+      "commerce": 3500
+    },
+    "port-augusta": {
+      "food": 140,
+      "production": 857,
+      "knowledge": 642,
+      "culture": 36,
+      "commerce": 733
+    },
+    "port-lincoln": {
+      "food": 692,
+      "production": 1223,
+      "knowledge": 913,
+      "culture": 62,
+      "commerce": 1184
+    },
+    "mount-gambier": {
+      "food": 990,
+      "production": 2641,
+      "knowledge": 1531,
+      "culture": 112,
+      "commerce": 2241
+    },
+    "albany": {
+      "food": 709,
+      "production": 2865,
+      "knowledge": 2049,
+      "culture": 192,
+      "commerce": 2445
+    },
+    "geraldton": {
+      "food": 566,
+      "production": 3431,
+      "knowledge": 2505,
+      "culture": 135,
+      "commerce": 2553
+    },
+    "port-hedland": {
+      "food": 15,
+      "production": 2933,
+      "knowledge": 716,
+      "culture": 52,
+      "commerce": 705
+    },
+    "kalgoorlie": {
+      "food": 27,
+      "production": 5887,
+      "knowledge": 1628,
+      "culture": 123,
+      "commerce": 1629
+    },
+    "karratha": {
+      "food": 13,
+      "production": 3326,
+      "knowledge": 958,
+      "culture": 76,
+      "commerce": 785
+    },
+    "launceston": {
+      "food": 1109,
+      "production": 7048,
+      "knowledge": 6180,
+      "culture": 702,
+      "commerce": 7061
+    },
+    "devonport": {
+      "food": 883,
+      "production": 2755,
+      "knowledge": 1502,
+      "culture": 163,
+      "commerce": 2070
+    }
+  },
+  "areaCodes": {
+    "sydney": "1031",
+    "melbourne": "2011",
+    "brisbane": "3002",
+    "perth": "5009",
+    "adelaide": "4001",
+    "hobart": "6003",
+    "darwin": "7002",
+    "canberra": "8001",
+    "alice-springs": "7001",
+    "broome": "5002",
+    "cairns": "3004",
+    "townsville": "3017",
+    "mount-isa": "3013",
+    "rockhampton": "3014",
+    "mackay": "3011",
+    "gold-coast": "3007",
+    "newcastle": "1025",
+    "wollongong": "1036",
+    "dubbo": "1012",
+    "broken-hill": "1007",
+    "wagga-wagga": "1035",
+    "geelong": "2008",
+    "ballarat": "2003",
+    "bendigo": "2004",
+    "mildura": "2012",
+    "port-augusta": "4004",
+    "port-lincoln": "4005",
+    "mount-gambier": "4002",
+    "albany": "5001",
+    "geraldton": "5006",
+    "port-hedland": "5010",
+    "kalgoorlie": "5007",
+    "karratha": "5008",
+    "launceston": "6004",
+    "devonport": "6002"
+  },
+  "download": "https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SUA_for_AUS_short-header.zip",
+  "sha256": "1c2f3c0b329f29c01c6f90f75f0c79d62391e2f450f51f49152314644c97c1bb",
+  "licence": "© Commonwealth of Australia, Australian Bureau of Statistics. CC BY 4.0. Industry groups combined for this atlas.",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/"
+}

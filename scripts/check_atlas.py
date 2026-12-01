@@ -66,7 +66,8 @@ def check_game():
     assert world["grid"]["radius"] == read("world")["radius"] == 20
     size = world["grid"]["cols"] * world["grid"]["rows"]
     assert all(len(world[key]) == size for key in ("owner","county","relief","elev","cover","water"))
-    assert all(len(l["values"]) == size for l in native("lenses")["lenses"])
+    lenses = {l["id"]: l for l in native("lenses")["lenses"]}
+    assert all(len(l["values"]) == size for l in lenses.values())
     assert len(cities) == len({c["id"] for c in cities}) == len({c["cell"] for c in cities})
     assert [s["abbr"] for s in states] == [s["abbr"] for s in world["states"]]
     assert all(-1 <= idx < len(world["counties"]) for idx in world["county"])
@@ -75,7 +76,7 @@ def check_game():
     assert nation["nation"]["population"] == 27613654
     assert all(y["unit"] == "workers" for y in nation["yields"])
     sources = {s["id"] for s in native("sources")}
-    assert all(l["source"] in sources for l in native("lenses")["lenses"])
+    assert all(l["source"] in sources for l in lenses.values())
     stats = native("tile-stats")
     landscapes = [world["au"]["biomes"][code] for code in world["au"]["biome"]]
     suburban = {i for i, name in enumerate(landscapes) if name == "suburban"}
@@ -86,6 +87,13 @@ def check_game():
                    for i in suburban), area
     for key in ("population", "populationPrevious", "growth", "density", "landKm2", "dominantSA2"):
         assert len(stats[key]) == size
+    assert lenses["density"]["values"] == stats["density"]
+    assert lenses["growth"]["values"] == [round(g / 100, 6) if g is not None else None for g in stats["growth"]]
+    census = read("census")["areas"]
+    for key in ("age", "income", "rent"):
+        assert lenses[key]["values"] == [
+            census[world["counties"][idx]["geoid"]][key] if idx is not None else None
+            for idx in stats["dominantSA2"]]
     footprint_cells = set()
     for c in cities:
         footprint = set(c["footprint"])

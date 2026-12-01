@@ -1,7 +1,6 @@
-import { areaAt, coordinates, pathFrom, project, unproject } from "../../../geo.js";
-import { css, parseHex, rampColor } from "../../color.js";
+import { coordinates, project, unproject } from "../../../geo.js";
+import { fillPath } from "../../hex.js";
 import { esc, int, dollars } from "../../format.js";
-import { lensScale } from "../../world.js";
 import { formatLensValue } from "../../ui/lenses.js";
 import { tileFactRows } from "../../tileStats.js";
 import { showPanel } from "../../ui/infoPanel.js";
@@ -22,45 +21,45 @@ export async function install(app) {
   const [dx, dy] = app.data.world.au.offset;
   const at = (x,y) => unproject(x-dx,y-dy);
   const xy = (lon,lat) => { const p = project(lon,lat); return [p[0]+dx,p[1]+dy]; };
-  let regions, regionPromise, regionPoint = null, pendingPoint = null, placeId = null;
+  let selectedCell = null, placeId = null;
+  const grid = app.w.grid;
   const byId = new Map();
-  const clearExtra = () => { regionPoint = null; pendingPoint = null; placeId = null; };
+  const clearExtra = () => { selectedCell = null; placeId = null; };
   app.clearExtra = clearExtra;
-  let regionName = "";
   const almanac = () => app.pedia.open("Sources");
   const load = name => fetch("data/"+name+".json").then(r => { if (!r.ok) throw Error("Could not load "+name); return r.json(); });
-  function loadRegions() {
-    if (!regionPromise) regionPromise = Promise.all([load("population"),load("census")]).then(([pop,census]) => {
-      regions = {pop,census,areas:pop.areas};
-      app.invalidate();
-      return regions;
-    }).catch(error => {regionPromise=null; throw error;});
-    return regionPromise;
-  }
-  function valueFor(a,id) {
-    if (id === "growth") return a.growth == null ? null : a.growth/100;
-    return id === "density" ? a.density : regions.census.areas[a.id]?.[id];
-  }
-  function openArea(a,point,fly) {
-    if (!a) return;
-    const cell = app.w.grid.cellAt(...xy(...point));
+  const centre = cell => at(grid.cx(cell), grid.cy(cell));
+  const hexName = cell => app.data.world.counties[app.data.world.county[cell]]?.name || app.data.world.states[app.data.world.owner[cell]].name;
+  async function openHex(cell, fly) {
+    if (!(app.data.world.owner[cell] >= 0)) return;
     app.clearSelection();
-    regionPoint = point.join(",");
-    regionName = a.name;
-    const c = regions.census.areas[a.id] || {};
-    const fields = [
-      row("Residents · June 2025", int(a.population)), row("Residents / km²", a.density?.toLocaleString("en-AU",{maximumFractionDigits:2})),
-      row("Annual population change", a.growth == null ? null : a.growth+"%"),
-    ];
-    showPanel({kind:"area",kindLabel:"Statistical Area Level 2",title:a.name,
-      sub:`ABS ${esc(a.id)} · ${esc(coordinates(...point))}`,stripe:"#c9a45c",
-      sections:[...(cell >= 0 && app.w.tileStats.population[cell] != null ? [{title:"At this hex",html:tileFactRows(app.w,cell)}] : []),{title:"Statistical area population",html:fields.join("")},{title:"2021 Census",html:
-        row("Median age",c.age == null ? null : c.age+" years")+row("Weekly household income",dollars(c.income))+row("Weekly rent",dollars(c.rent))}],
-      foot:[sourceLink("ABS Regional Population",regions.pop.source),sourceLink("ABS Census",regions.census.source)].join(" · "),
-      onClose:app.clearSelection,onPedia:almanac});
-    if (fly) app.flyTo(...xy(...point),Math.max(app.cam.scale,1.75));
+    selectedCell = cell;
+    if (fly) app.flyTo(grid.cx(cell), grid.cy(cell), Math.max(app.cam.scale, 1.75));
     app.hash.update();
     app.invalidate();
+
+    const index = app.w.tileStats.dominantSA2[cell];
+    const counties = index == null ? null : await app.loadCounties();
+    if (selectedCell !== cell) return;
+    const values = counties?.rows[index];
+    const area = values && Object.fromEntries(counties.columns.map((key, j) => [key, values[j]]));
+    const links = app.data.sources.filter(s => s.id === "abs_population" || (area && s.id === "abs_census"));
+    showPanel({kind:"hex", kindLabel:"Map hex", title:hexName(cell), stripe:"#c9a45c",
+      sub:esc(coordinates(...centre(cell))),
+      sections:[
+        {title:"At this hex", html:tileFactRows(app.w, cell)},
+        area && {title:"Statistical area · " + esc(area.name), html:
+          row("Residents · June 2025", int(area.population)) +
+          row("Residents / km²", area.density?.toLocaleString("en-AU", {maximumFractionDigits:2})) +
+          row("Annual population change", area.growth == null ? null : (100 * area.growth).toFixed(2) + "%")},
+        {title:"2021 Census", html:area
+          ? `<p>Regional medians for ${esc(area.name)}, the statistical area contributing the most residents to this hex.</p>` +
+            row("Median age", area.median_age == null ? null : area.median_age + " years") +
+            row("Weekly household income", dollars(area.income)) + row("Weekly rent", dollars(area.rent))
+          : "<p>No regional median is assigned to this hex.</p>"},
+      ],
+      foot:links.map(s => sourceLink(s.title,s.homepage)).join(" · "),
+      onClose:app.clearSelection, onPedia:almanac});
   }
   function selectPlace(place, fly=true) {
     if (!place) return;
@@ -112,37 +111,28 @@ export async function install(app) {
     panel.querySelector(".cp-head").insertAdjacentHTML("afterend",html);
   };
   app.selectPlace = selectPlace;
-  app.extraSelection = () => placeId ? {kind:"place",name:byId.get(placeId)?.name || placeId} : regionPoint ? {kind:"SA2",name:regionName} : null;
-  const makePaths = new WeakMap();
+  app.extraSelection = () => placeId ? {kind:"place",name:byId.get(placeId)?.name || placeId} : selectedCell != null ? {kind:"hex",name:hexName(selectedCell)} : null;
+  // The native renderer paints lens.values by hex; this layer only handles inspection.
   app.registerStaticLayer({
-    id:"sa2", z:25,
-    visible:()=>!!regions && statistical.has(app.state.lens?.id) && !app.mode,
+    id:"statistical-hex", z:25,
+    visible:()=>statistical.has(app.state.lens?.id) && !app.mode,
+    sig:()=>selectedCell,
     draw(ctx,vp) {
-      const lens=app.state.lens, scale=lensScale(lens), ramp=lens.ramp.map(parseHex), band=app.state.band;
-      ctx.translate(dx,dy);
-      for (const a of regions.areas) {
-        let item=makePaths.get(a);
-        if (!item) {
-          const [w,s,e,n]=a.bbox, corners=[[w,s],[w,n],[e,s],[e,n]].map(([lon,lat])=>xy(lon,lat));
-          item={box:[Math.min(...corners.map(p=>p[0])),Math.min(...corners.map(p=>p[1])),Math.max(...corners.map(p=>p[0])),Math.max(...corners.map(p=>p[1]))]};
-          makePaths.set(a,item);
-        }
-        const [x0,y0,x1,y1]=item.box;
-        if (x1<vp.x0||x0>vp.x1||y1<vp.y0||y0>vp.y1) continue;
-        item.path ??= pathFrom(a.rings,true,true);
-        const value=valueFor(a,lens.id), t=value==null ? null : scale(value);
-        ctx.fillStyle=t==null ? "#55534d" : band && (t<band[0]||t>band[1]) ? "#2b3540" : css(rampColor(ramp,t));
-        ctx.fill(item.path,"evenodd");
-        if (vp.s>0.7) {ctx.lineWidth=0.45/vp.s;ctx.strokeStyle="rgba(30,26,34,.35)";ctx.stroke(item.path);}
-        if (regionPoint && regionName===a.name) {ctx.strokeStyle="#fff2b8";ctx.lineWidth=1.6/vp.s;ctx.stroke(item.path);}
-      }
+      if (selectedCell == null) return;
+      ctx.strokeStyle = "#fff2b8";
+      ctx.lineWidth = 1.6 / vp.s;
+      ctx.stroke(fillPath(grid, [selectedCell]));
     },
-    hit:(x,y)=>areaAt(regions.areas,...at(x,y)),
-    tooltip:a=>`<b>${esc(a.name)}</b><br>${esc(app.state.lens.name)} · ${esc(formatLensValue(app.state.lens,valueFor(a,app.state.lens.id)))}<br><span class="muted">Statistical Area Level 2</span>`,
-    click:(a,event)=>{openArea(a,at(...app.cam.toWorld(event.x,event.y)).map(n=>+n.toFixed(5)),false);return true;},
+    hit(x,y) {
+      const cell = grid.cellAt(x,y);
+      return app.data.world.owner[cell] >= 0 ? cell : null;
+    },
+    tooltip(cell) {
+      const lens = app.state.lens;
+      return `<b>${esc(hexName(cell))} · map hex</b><br>${esc(lens.name)} · ${esc(formatLensValue(lens,lens.values[cell]))}`;
+    },
+    click(cell) { openHex(cell,false); return true; },
   });
-  app.on("lens",l=>{if(statistical.has(l?.id)) loadRegions();});
-  if(statistical.has(app.state.lens?.id)) loadRegions();
   app.on("mapclick",e=>{
     if(!app.mode && e.resource && !e.banner) {selectPlace(e.resource,false);return true;}
     return false;
@@ -173,12 +163,12 @@ export async function install(app) {
     if(c){app.selectCity(c,{fly:!app.hash.value("at")});return;}
     if(byId.has(id))selectPlace(byId.get(id),!app.hash.value("at"));
   }});
-  app.hash.register("point",{get:()=>pendingPoint || regionPoint,set:async p=>{
-    if(!p){if(regionPoint)app.clearSelection();pendingPoint=null;return;}
-    const point=p.split(",").map(Number);
-    if(point.length!==2 || !point.every(Number.isFinite))return;
-    pendingPoint=p;
-    await loadRegions();
-    if(pendingPoint===p){pendingPoint=null;openArea(areaAt(regions.areas,...point),point,!app.hash.value("at"));}
-  }});
+  app.hash.register("point",{
+    get:()=>selectedCell == null ? null : centre(selectedCell).map(v=>v.toFixed(5)).join(","),
+    set:p=>{
+      if (!p) { if (selectedCell != null) app.clearSelection(); return; }
+      const point=p.split(",").map(Number);
+      if (point.length===2 && point.every(Number.isFinite)) openHex(grid.cellAt(...xy(...point)), !app.hash.value("at"));
+    },
+  });
 }

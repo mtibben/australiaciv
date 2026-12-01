@@ -4,7 +4,7 @@ australiaciv runs Andrej Karpathy’s original USA Civ browser application with 
 
 ## Explore
 
-Drag or pinch the map, search with `/`, or select a city banner. City View opens the urban area's population history, citizen figures and industry specialisations. A population or household lens makes individual statistical areas selectable. The Council compares areas through charts, tables and the map. Press `?` for the original navigation controls.
+Drag or pinch the map, search with `/`, or select a city banner. City View opens the urban area's population history, citizen figures and industry specialisations. Select a hex under a population or household lens to inspect it. Density and growth use the hex’s estimated residents. Age, income and rent use the 2021 Census median of the statistical area contributing the most residents to the hex. The Council compares areas through charts, tables and the map. Press `?` for the original navigation controls.
 
 The site runs from checked-in static files with no runtime credentials or external map calls. With mise installed, run this once from the repository root. [Install mise](https://mise.jdx.dev/)
 

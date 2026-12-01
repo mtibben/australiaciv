@@ -63,20 +63,40 @@ function rock(g,x,y,w,h,colors,shape) {
 const redRock=['#eaac72','#cd7545','#ad5638','#753d31'];
 const buffRock=['#e4ba86','#bf916c','#986e5a','#765444'];
 function paintUluru(g) {
-  oval(g,0,.30,.85,.24,'#c1945b');oval(g,.10,.27,.75,.13,'#8f5c3d');
-  const body=[[-.93,.13],[-.86,-.11],[-.72,-.35],[-.57,-.45],[-.45,-.61],[-.23,-.66],[.02,-.64],[.20,-.55],
-    [.34,-.54],[.57,-.40],[.72,-.29],[.88,-.12],[.94,.07],[.56,.17],[.17,.19],[-.24,.24],[-.64,.20]];
-  rock(g,0,.12,.95,1.24,redRock,body);
-  g.save();g.translate(0,.12);g.scale(.95,1.24);
-  polygon(g,[[-.72,-.35],[-.53,-.4],[-.42,-.56],[-.2,-.58],[.04,-.55],[.18,-.47],[.37,-.45],
-    [.50,-.37],[.20,-.41],[-.07,-.41],[-.31,-.47],[-.46,-.32],[-.63,-.26]],'#d78654');
-  for(const [x,y,w] of [[-.67,-.22,.12],[-.45,-.35,.075],[-.23,-.49,.08],[.02,-.45,.12],[.24,-.39,.08],[.52,-.28,.09],[.7,-.14,.05]]){
-    g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+w,y+.13,x-w*.5,.08,x-w,.16);
-    g.strokeStyle='#9d4c36';g.lineWidth=.026;g.stroke();
-    line(g,[[x+.035,y+.04],[x+w*.67,y+.15]],'#e59b62',.026);
+  const outline = new Path2D();
+  outline.moveTo(-1.13, .20);
+  outline.bezierCurveTo(-1.00, .12, -.97, -.18, -.82, -.28);
+  outline.bezierCurveTo(-.72, -.31, -.68, -.47, -.53, -.48);
+  outline.bezierCurveTo(-.34, -.52, -.17, -.46, .02, -.47);
+  outline.bezierCurveTo(.24, -.46, .31, -.36, .49, -.36);
+  outline.bezierCurveTo(.70, -.35, .71, -.19, .85, -.14);
+  outline.bezierCurveTo(.98, -.10, 1.03, .07, 1.13, .12);
+  outline.quadraticCurveTo(.69, .23, .32, .21);
+  outline.quadraticCurveTo(-.33, .33, -1.13, .20);
+  outline.closePath();
+
+  oval(g, .06, .23, 1.07, .10, 'rgba(90,53,34,.26)');
+  g.fillStyle = ramp(g, -.60, -.48, .15, .30, '#e69a56', '#c6673c', '#9a4532');
+  g.fill(outline);
+  g.save();
+  g.clip(outline);
+  // Tapered erosion grooves follow the face from the crest to the plain.
+  for (const [x, y, width, lean] of [
+    [-.76, -.28, .055, -.19], [-.57, -.44, .10, -.17], [-.24, -.40, .06, -.07],
+    [.15, -.42, .09, -.07], [.50, -.33, .13, .12], [.77, -.17, .07, .15],
+  ]) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + lean * .2, -.05, x + lean - width, .28);
+    g.lineTo(x + lean + width * .4, .27);
+    g.quadraticCurveTo(x + lean * .6, .05, x, y);
+    g.fillStyle = 'rgba(109,45,35,.45)';
+    g.fill();
   }
   g.restore();
-  for(const [x,y] of [[-.69,.38],[.28,.40],[.61,.28]]) oval(g,x,y,.09,.034,'#79804d');
+  g.lineWidth = .027;
+  g.strokeStyle = '#854632';
+  g.stroke(outline);
 }
 function coral(g,x,y,s,color) {
   g.save();g.translate(x,y);g.scale(s,s);g.lineCap='round';

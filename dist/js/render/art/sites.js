@@ -528,7 +528,8 @@ function plinth(g, upx, pal, top) {
 
 function paintWonder(g, upx, kind, motif, top) {
   const pal = WONDER_KINDS[kind] || WONDER_KINDS.landmark;
-  plinth(g, upx, pal, top);
+  // Uluṟu meets the desert floor directly at the foot of its long rock face.
+  if (motif !== "uluru") plinth(g, upx, pal, top);
   (MOTIF_PAINT[motif] || MOTIF_PAINT.obelisk)(g, upx);
   if (top) {
     // a small gold star for the top three of a rule

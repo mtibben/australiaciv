@@ -1,0 +1,23 @@
+[tools]
+node = "24"
+python = "3.13"
+uv = "0.13.10"
+
+[tasks.dev]
+description = "Serve the checked-in atlas at http://127.0.0.1:8000"
+run = "python -m http.server 8000 --bind 127.0.0.1 --directory dist"
+
+[tasks.check]
+description = "Validate the atlas data and site placements"
+run = [
+  "python scripts/check_atlas.py",
+  "node scripts/build_site_layout.mjs --check",
+]
+
+[tasks.rebuild]
+description = "Regenerate the atlas from cached or downloaded sources, then validate it"
+run = [
+  "uv run --isolated --with-requirements scripts/geo-requirements.txt sh scripts/rebuild.sh",
+  "node scripts/build_site_layout.mjs",
+  "mise run check",
+]

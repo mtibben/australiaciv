@@ -6,11 +6,14 @@ australiaciv runs Andrej Karpathy’s original USA Civ browser application with 
 
 Drag or pinch the map, search with `/`, or select a city banner. City View opens the urban area's population history, citizen figures and industry specialisations. A population or household lens makes individual statistical areas selectable. The Council compares areas through charts, tables and the map. Press `?` for the original navigation controls.
 
-The site runs from static files with no runtime credentials or external map calls. From this directory, launch a local preview with the following command and open the localhost address. [Local preview](http://127.0.0.1:8000/)
+The site runs from checked-in static files with no runtime credentials or external map calls. With mise installed, run this once from the repository root. [Install mise](https://mise.jdx.dev/)
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+mise trust
+mise install
 ```
+
+Run `mise run dev` to preview the atlas at [localhost:8000](http://127.0.0.1:8000/). Run `mise run check` to validate the atlas data and site placements.
 
 ## Coverage
 
@@ -31,26 +34,13 @@ The national population includes Other Territories. The map covers six states, t
 
 ## Rebuild
 
-Python 3.10+ and the listed geospatial libraries are needed to regenerate the files. The checked-in output runs without Python libraries. The first stage prepares source geography and statistics. The second writes the native viewer contracts in `dist/game-data/`. Use the same cache paths on repeat runs to reuse downloaded inputs.
+Regenerate the files in `dist/` from their upstream sources and run the checks with one command.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r scripts/geo-requirements.txt
-.venv/bin/python scripts/build_world.py --cache /tmp/australia-civ-geography
-.venv/bin/python scripts/build_transport.py --cache /tmp/australia-civ-geography
-.venv/bin/python scripts/build_population.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_places.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_yields.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_census.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_game_world.py --cache /tmp/australia-civ-geography
-.venv/bin/python scripts/build_game_places.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_game_society.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_tile_stats.py --cache /tmp/australia-civ-data
-.venv/bin/python scripts/build_game_lenses.py
-.venv/bin/python scripts/build_advisors.py
-node scripts/build_site_layout.mjs
-.venv/bin/python scripts/check_atlas.py
+mise run rebuild
 ```
+
+The rebuild uses uv to manage the geospatial Python dependencies. It reuses downloads in `/tmp/australia-civ-geography` and `/tmp/australia-civ-data`. Set `ATLAS_GEO_CACHE` or `ATLAS_DATA_CACHE` to reuse a different source cache.
 
 The Almanac contains source links and licensing information. The machine-readable catalogue includes input files and checksums. [Catalogue](dist/game-data/sources.json) · [World sources](dist/data/world-sources.json) · [Place and demographic methods](scripts/PLACE-DATA.md) · [Research and implementation plan](PLAN.md) · [Visual brief](VISUAL-BRIEF.md)
 

@@ -55,3 +55,7 @@ node scripts/build_site_layout.mjs
 The Almanac contains source links and licensing information. The machine-readable catalogue includes input files and checksums. [Catalogue](dist/game-data/sources.json) · [World sources](dist/data/world-sources.json) · [Place and demographic methods](scripts/PLACE-DATA.md) · [Research and implementation plan](PLAN.md) · [Visual brief](VISUAL-BRIEF.md)
 
 The code is MIT-licensed. The notices document data attribution and upstream provenance. [MIT licence](LICENSE) · [Data and upstream notices](NOTICE.md)
+
+## Cloudflare deployment
+
+GitHub Actions checks the atlas and the Wrangler configuration on pull requests. A push to `main` or a manual run from `main` deploys the checked-in `dist/` to Cloudflare Workers Static Assets. Set the repository variable `CLOUDFLARE_ACCOUNT_ID` and the repository secret `CLOUDFLARE_API_TOKEN` with Workers deployment permissions before the first deployment. [Workflow](.github/workflows/deploy.yml) · [Cloudflare credentials and permissions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)

@@ -2,6 +2,12 @@
   "name": "australiaciv",
   "compatibility_date": "2026-10-02",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "australiaciv.com",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./dist"
   }

@@ -49,9 +49,11 @@ jobs:
           wranglerVersion: '4.141.0'
       - name: Verify the deployed atlas
         run: |
-          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 20 "${DEPLOYMENT_URL%/}/" -o page.html
-          grep -F '<title>australiaciv' page.html > /dev/null
-          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 20 "${DEPLOYMENT_URL%/}/game-data/world.json" -o world.json
-          python3 -c 'import json; assert json.load(open("world.json"))["grid"]["radius"] == 20'
+          for url in "${DEPLOYMENT_URL%/}" https://australiaciv.com; do
+            curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 20 "$url/" -o page.html
+            grep -F '<title>australiaciv' page.html > /dev/null
+            curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 20 "$url/game-data/world.json" -o world.json
+            python3 -c 'import json; assert json.load(open("world.json"))["grid"]["radius"] == 20'
+          done
         env:
           DEPLOYMENT_URL: ${{ steps.publish.outputs.deployment-url }}

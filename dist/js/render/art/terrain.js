@@ -695,6 +695,11 @@ function planCell(env, i) {
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 
+  if (rel >= 2 && closedForest(w, i)) {
+    planForestRidges(c, treeType);
+    return;
+  }
+
   // Basin and range: in the Great Basin about a third of the "mountain" hexes are drawn as the basin between two
   // ranges (sage flats and a dry lake), so the ranges read as separate north–south ridges, not a carpet of peaks.
   if (rel >= 2 && desert && !snowy && !city && inGreatBasin(w, i) && h(61) < 0.32) {
@@ -885,7 +890,7 @@ function planMountains(c) {
     }
     for (let d = 0; d < (bridges ? 3 : 0); d++) {
       const j = w.grid.neighbour(i, d);
-      if (j < 0 || w.water[j] || w.relief[j] < 2 || h(20 + d) > 0.8) continue;
+      if (j < 0 || w.water[j] || w.relief[j] < 2 || closedForest(w, j) || h(20 + d) > 0.8) continue;
       const [bx, by] = BRIDGE[d];
       up("mtn", style, vary(24 + d, NV_MTN), bx + (h(27 + d) - 0.5) * 0.2, by + 0.2 + (h(30 + d) - 0.5) * 0.1, (0.55 + h(33 + d) * 0.2) * hf);
     }
@@ -907,6 +912,31 @@ function mtnStyle({ alpine, cv, desert, snowy, isForest }, plateau) {
   if (desert) return snowy ? "rocksnow" : plateau ? "desert" : "arid";
   if (isForest || cv === COVER.GRASS || cv === COVER.PASTURE || cv === COVER.CROP || cv === COVER.WETLAND) return snowy ? "greensnow" : "green";
   return snowy ? "rocksnow" : "rock";
+}
+
+function closedForest(w, i) {
+  return w.raw.au && (w.cover[i] === COVER.EVERGREEN || w.cover[i] === COVER.DECIDUOUS);
+}
+
+/** Steep forested terrain reads as canopy across rounded ridges and gullies. */
+function planForestRidges({ w, i, h, vary, up, rel, forestPct, lod }, treeType) {
+  const angle = Math.round(ridgeAngle(w, i) / 2) * 2;
+  const ridge = (ax, density) => `${treeType}|${ax}|${density}|${rel}`;
+  const density = forestPct >= 65 ? "d" : "s";
+  const dx = (h(55) - 0.5) * 0.17;
+  if (lod !== "far") {
+    const backAngle = Math.max(0, Math.min(12, angle + (h(56) < 0.5 ? -2 : 2)));
+    up("ridge", ridge(backAngle, density), vary(57, 6), dx * -2, -0.24, 0.73);
+  }
+  up("ridge", ridge(angle, density), vary(58, 6), dx, 0.21, 0.98);
+  if (atLeast(lod, "near")) {
+    const trees = density === "d" ? 5 : 3;
+    for (let k = 0; k < trees; k++) {
+      const x = (k / (trees - 1) - 0.5) * 0.95 + (h(59 + k) - 0.5) * 0.09;
+      const y = 0.47 + h(64 + k) * 0.22;
+      up("tree", treeType, vary(69 + k, 6), x, y, 0.43 + h(74 + k) * 0.15);
+    }
+  }
 }
 
 /** Hills: forest ridges, plateau buttes, or 1–3 cover-tinted mounds plus bridges. Returns the spots on top. */
@@ -1050,7 +1080,7 @@ const SPRITES = {
   mtn: { box: { x0: -1.0, y0: -1.46, x1: 1.12, y1: 0.26 }, paint: paintMountain },
   mesa: { box: { x0: -1.02, y0: -0.8, x1: 1.08, y1: 0.24 }, paint: paintMesa },
   hill: { box: { x0: -0.76, y0: -0.5, x1: 0.94, y1: 0.2 }, paint: paintHill },
-  ridge: { box: { x0: -1.2, y0: -1.02, x1: 1.3, y1: 1.16 }, paint: paintRidge },
+  ridge: { box: { x0: -1.2, y0: -1.27, x1: 1.3, y1: 1.16 }, paint: paintRidge },
   tuft: { box: { x0: -0.17, y0: -0.26, x1: 0.2, y1: 0.06 }, paint: paintTuft },
   sage: { box: { x0: -0.17, y0: -0.17, x1: 0.26, y1: 0.07 }, paint: paintSage },
   cactus: { box: { x0: -0.1, y0: -0.32, x1: 0.2, y1: 0.06 }, paint: paintCactus },
@@ -1736,21 +1766,28 @@ function paintMound(g, { x, y, w, h }, T, r, px, upx) {
 
 // --- forested ridges ---------------------------------------------------------------------------------------------
 
+const RIDGE_PALETTES = {
+  "au-gum": { hi: "#91a979", light: "#6e8c5d", mid: "#557747", dark: "#3c5b36", deep: "#293f2b" },
+  "au-rainforest": { hi: "#80a66e", light: "#628d56", mid: "#4c7946", dark: "#325b36", deep: "#23412b" },
+};
+
 /**
  * A long, low, tree-crowned ridge centred on its base line at (0, 0), running along RIDGE_ANG[ai] (R units, about
  * 1.7 R long). The face toward the viewer grades from a lit crest to a dark foot with a clear shadow line along the
- * base; crowns of trees stand along the crest. arg = "kind|angle index|density" (kind: decid / conif / mixed;
- * density: d dense, s sparse).
+ * base; crowns of trees stand along the crest. The sprite key carries the
+ * tree type, ridge direction, canopy density and relief class.
  */
 function paintRidge(g, upx, v, arg) {
-  const [kind, ais, dens] = arg.split("|");
+  const [kind, ais, dens, relief] = arg.split("|");
   const ai = +ais, ang = RIDGE_ANG[ai];
   const r = rng(v * 4241 + ai * 71 + kind.length * 13 + (dens === "d" ? 5 : 0) + 1);
   const px = 1 / upx;
   const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux; // n: toward the viewer (down the screen)
-  const L = 0.82 + r() * 0.1, H = 0.2 + r() * 0.07, wf = 0.17 + r() * 0.04;
+  const L = 0.82 + r() * 0.1;
+  const H = (relief === "3" ? 0.48 : 0.37) + r() * 0.08;
+  const wf = 0.25 + r() * 0.05;
   const k1 = 5 + r() * 4, p1 = r() * TAU, k2 = 11 + r() * 5, p2 = r() * TAU;
-  const pal = kind === "conif" ? CONIF[v % 2] : DECID[v % 3];
+  const pal = RIDGE_PALETTES[kind];
   const N = 30, crest = [], foot = [], envs = [];
   for (let k = 0; k <= N; k++) {
     const t = -1 + (2 * k) / N, env = Math.pow(1 - t * t, 0.55);
@@ -1770,7 +1807,7 @@ function paintRidge(g, upx, v, arg) {
   crest.forEach(([x, y], k) => (k ? face.lineTo(x, y) : face.moveTo(x, y)));
   for (let k = N; k >= 0; k--) face.lineTo(foot[k][0], foot[k][1]);
   face.closePath();
-  g.strokeStyle = css(C(pal.deep), 0.85);
+  g.strokeStyle = css(C(pal.deep), 0.46);
   g.lineWidth = px * 2.2;
   g.stroke(face);
   let gr = g.createLinearGradient(0, -H, nx * wf, ny * wf);
@@ -1794,7 +1831,7 @@ function paintRidge(g, upx, v, arg) {
   for (let k = 0; k < dabs; k++) {
     const q = Math.floor(r() * N), s = 0.12 + r() * 0.85;
     const cx = crest[q][0] + (foot[q][0] - crest[q][0]) * s, cy = crest[q][1] + (foot[q][1] - crest[q][1]) * s;
-    const br = Math.max(px * 1.2, 0.02 + r() * 0.015);
+    const br = Math.max(px * 1.2, 0.025 + r() * 0.021);
     g.fillStyle = css(C(pal.deep), 0.45);
     g.beginPath();
     g.arc(cx + br * 0.3, cy + br * 0.3, br, 0, TAU);
@@ -1817,60 +1854,34 @@ function paintRidge(g, upx, v, arg) {
   // Lit crest line (upper-left edge) and the shadow line along the foot.
   g.beginPath();
   for (let k = 1; k <= Math.round(N * 0.75); k++) (k > 1 ? g.lineTo : g.moveTo).call(g, crest[k][0], crest[k][1]);
-  g.strokeStyle = css(C(pal.hi), 0.85);
+  g.strokeStyle = css(C(pal.hi), 0.42);
   g.lineWidth = Math.max(px * 1.5, 0.012);
   g.stroke();
   g.beginPath();
   foot.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.strokeStyle = "rgba(12,20,8,.6)";
+  g.strokeStyle = "rgba(12,20,8,.32)";
   g.lineWidth = Math.max(px * 1.5, 0.012);
   g.stroke();
-  // Crowns along the crest, back to front.
-  const step = dens === "d" ? 0.07 : 0.11;
+  // Stagger crowns from the skyline down the slopes. Nearby trees overlap
+  // into canopy, with occasional gaps showing the shaded gullies.
+  const step = dens === "d" ? 0.087 : 0.135;
+  const bands = upx >= 38 ? [0, 0.35, 0.66] : [0, 0.45];
   const crowns = [];
-  for (let t = -0.94; t <= 0.94; t += step * (0.75 + r() * 0.5)) {
-    const q = Math.round(((t + 1) / 2) * N), env = envs[q];
-    if (env < 0.3 && r() < 0.5) continue;
-    const conif = kind === "conif" || (kind === "mixed" && r() < 0.5);
-    crowns.push({
-      x: crest[q][0] + (r() - 0.5) * 0.02, y: crest[q][1] + 0.012 + r() * 0.025, s: (0.055 + r() * 0.028) * (0.6 + 0.4 * env), conif,
-      pal: conif ? CONIF[Math.floor(r() * CONIF.length)] : DECID[Math.floor(r() * (kind === "mixed" ? 5 : 4))],
-    });
+  for (const band of bands) {
+    for (let t = -0.94 + r() * step; t <= 0.94; t += step * (0.73 + r() * 0.55)) {
+      const q = Math.round(((t + 1) / 2) * N), env = envs[q];
+      if (env < 0.35 && r() < 0.5) continue;
+      const depth = band + r() * 0.13;
+      crowns.push({
+        x: crest[q][0] + (foot[q][0] - crest[q][0]) * depth + (r() - 0.5) * 0.055,
+        y: crest[q][1] + (foot[q][1] - crest[q][1]) * depth + r() * 0.027,
+        h: (0.105 + r() * 0.075) * (0.64 + 0.36 * env),
+        variant: Math.floor(r() * 7),
+      });
+    }
   }
   crowns.sort((p, q) => p.y - q.y);
-  for (const c of crowns) crown(g, c.x, c.y, c.s, c.pal, c.conif, px);
-}
-
-/** A small tree crown with its base at (x, y), height ~s: a two-tone spire or a round lit ball, outlined. */
-function crown(g, x, y, s, pal, conif, px) {
-  if (conif) {
-    const w2 = s * 0.42, tip = y - s * 1.45;
-    poly(g, [[x, tip], [x + w2, y], [x - w2, y]]);
-    g.strokeStyle = pal.deep;
-    g.lineWidth = px * 1.4;
-    g.stroke();
-    const gr = g.createLinearGradient(x - w2, 0, x + w2, 0);
-    gr.addColorStop(0, pal.light);
-    gr.addColorStop(0.48, pal.mid);
-    gr.addColorStop(0.52, pal.dark);
-    gr.addColorStop(1, pal.deep);
-    g.fillStyle = gr;
-    g.fill();
-    return;
-  }
-  const cr = s * 0.62, cy = y - cr * 0.9;
-  g.beginPath();
-  g.arc(x, cy, cr + px * 1.1, 0, TAU);
-  g.fillStyle = pal.deep;
-  g.fill();
-  const gr = g.createRadialGradient(x - cr * 0.4, cy - cr * 0.45, cr * 0.05, x, cy, cr);
-  gr.addColorStop(0, pal.hi);
-  gr.addColorStop(0.45, pal.mid);
-  gr.addColorStop(1, pal.dark);
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(x, cy, cr, 0, TAU);
-  g.fill();
+  for (const c of crowns) paintAuTree(g, c.x, c.y, c.h, kind, c.variant, px);
 }
 
 // --- small cover stamps -----------------------------------------------------------------------------------------

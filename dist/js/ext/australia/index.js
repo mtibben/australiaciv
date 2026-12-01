@@ -6,6 +6,13 @@ import { formatLensValue } from "../../ui/lenses.js";
 import { tileFactRows } from "../../tileStats.js";
 import { showPanel } from "../../ui/infoPanel.js";
 
+const landmarkIllustrations = new Map([
+  ["uluru", "Illustration of Uluṟu rising from the red desert plain"],
+  ["sydney-opera-house", "Illustration of the Sydney Opera House’s sunlit shell roofs across the harbour"],
+  ["great-barrier-reef", "Aerial illustration of a deep blue channel winding through turquoise Great Barrier Reef flats"],
+  ["purnululu", "Illustration of the orange and charcoal bands on Purnululu’s sandstone domes"],
+]);
+
 const statistical = new Set(["density", "growth", "income", "rent", "age"]);
 const slug = name => String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const row = (label, value) => `<div class="stat-row"><span>${esc(label)}</span><b>${esc(value ?? "No data")}</b></div>`;
@@ -77,9 +84,11 @@ export async function install(app) {
     const cell = anchor?.cell ?? place.cell;
     const facts = cell >= 0 ? tileFactRows(app.w, cell) : "";
     const desc = place.description || place.detail || "";
+    const illustration = landmarkIllustrations.get(id);
+    const plate = illustration ? `<img class="au-plate" src="assets/${esc(id)}.jpg" alt="${esc(illustration)}">` : "";
     showPanel({kind:"place",kindLabel:type?.name || (place.kind === "natural" ? "Natural wonder" : kind), title:place.name,
       sub:esc([place.state,coordinates(...coords)].filter(Boolean).join(" · ")),stripe:type?.color || "#d9b56a",
-      sections:[desc && {title:esc(place.subtitle || "About this place"),html:`<p>${esc(desc)}</p>`+(id==="uluru" ? '<img class="au-plate" src="assets/uluru.jpg" alt="Illustration of Uluṟu">' : "")},
+      sections:[(desc || plate) && {title:esc(place.subtitle || "About this place"),html:(desc ? `<p>${esc(desc)}</p>` : "") + plate},
         stats.length && {title:"Recorded activity",html:stats.join("")},
         facts && {title:"At this hex",html:facts}],
       foot:sourceLink(place.sourceName || source?.publisher || "Data source",url),onClose:app.clearSelection,onPedia:almanac});

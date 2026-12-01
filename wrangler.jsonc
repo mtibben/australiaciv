@@ -1,6 +1,6 @@
 {
   "name": "australiaciv",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-10-02",
   "workers_dev": true,
   "assets": {
     "directory": "./dist"

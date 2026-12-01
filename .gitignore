@@ -1,4 +1,5 @@
 .openai/
+.wrangler/
 .env
 .env.*
 .DS_Store

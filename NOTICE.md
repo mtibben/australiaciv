@@ -18,3 +18,5 @@ The bundled datasets retain their source terms. The atlas selects, joins, simpli
 - The UNESCO World Heritage List extract contains selected and rounded coordinates and abbreviated names from the UNESCO World Heritage Centre. The adapted UNESCO records in the place and wonder catalogues retain CC BY-SA 4.0. Other records retain their respective source terms. [UNESCO World Heritage List](https://data.unesco.org/explore/dataset/whc001/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Elevation is sampled from Mapzen Terrain Tiles. Its underlying sources have separate terms. Preserve the provider attribution when reusing the elevation layer. [Mapzen source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - The preview images depict the atlas and inherit attribution for the data they depict. The landmark panels for Uluṟu, Sydney Opera House, Great Barrier Reef and Purnululu use illustrations generated for australiaciv.
+
+The toolbar’s GitHub mark comes from GitHub Octicons. [Icon source](https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg) · [MIT licence](dist/OCTICONS-LICENSE.txt)

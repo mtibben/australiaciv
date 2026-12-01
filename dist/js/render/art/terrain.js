@@ -64,6 +64,19 @@ const FOREIGN_ALPHA = 0.4;
 const C = parseHex;
 const WARM = [255, 241, 196], COOL = [38, 52, 86];
 
+let eucalyptSheet;
+
+export async function loadEucalyptArt() {
+  const image = new Image();
+  image.src = new URL("../../../assets/eucalypt-groves.webp", import.meta.url).href;
+  try {
+    await image.decode();
+    eucalyptSheet = image;
+  } catch {
+    // The procedural forest works offline when the illustration is unavailable.
+  }
+}
+
 // --- entry point -------------------------------------------------------------------------------------------------
 
 export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) {
@@ -82,7 +95,7 @@ export function drawTerrainGlyphs(ctx, cells, w, { Rpx, s, lod, bridges } = {}) 
   // Bridges join relief across neighbouring hexes; a lone specimen hex (the dev gallery) is drawn without them.
   bridges = bridges ?? !(Array.isArray(cells) && cells.length === 1);
   const env = { w, R, Rpx, lod, upx, bridges, ground: null, upright: null, memo: new Map() };
-  const plans = planCache(w, `${lod}|${upx}|${Rpx}|${bridges}`);
+  const plans = planCache(w, `${lod}|${upx}|${Rpx}|${bridges}|${!!eucalyptSheet}`);
   for (const i of cells) {
     let pl = plans.get(i);
     if (!pl) {
@@ -152,6 +165,7 @@ function texFamily(w, i) {
   if (biome === "dunefield") return "sand";
   if (biome === "stony" || biome === "saltlake") return "rock";
   if (cv === COVER.ICE) return "snow";
+  if (w.raw.au && cv === COVER.EVERGREEN) return "eucalypt";
   if (w.raw.au && rel >= 2) return "rock";
   if (rel >= 2) return rel === 3 || w.raw.elev[i] > 2600 ? "snowrock" : "rock";
   switch (cv) {
@@ -244,6 +258,21 @@ function bakedAlpha(a, paint) {
 }
 
 const TEXTURES = {
+  eucalypt(g, S) {
+    const r = rng(392);
+    g.fillStyle = "rgba(39,61,44,.24)";
+    g.fillRect(0, 0, S, S);
+    blotches(g, S, r, 48, 5, 17, "rgba(157,164,106,.06)", "rgba(32,57,44,.09)");
+    for (let k = 0; k < 200; k++) {
+      const x = r() * S, y = r() * S, size = 0.6 + r() * 1.6;
+      g.fillStyle = k % 4 ? "rgba(45,57,39,.16)" : "rgba(215,194,132,.25)";
+      wrapDraw(S, (dx, dy) => {
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, size, size * 0.33, -0.6, 0, TAU);
+        g.fill();
+      });
+    }
+  },
   grass(g, S) {
     const r = rng(11);
     blotches(g, S, r, 26, 10, 26, "rgba(255,250,210,.05)", "rgba(20,40,0,.05)");
@@ -695,6 +724,10 @@ function planCell(env, i) {
   const near = atLeast(lod, "near"), mid = atLeast(lod, "mid"), close = lod === "close";
   const c = { w, i, h, vary, up, rel, cv, elev, alpine, isForest, forestPct, desert, snowy, near, lod, city, bridges: env.bridges };
 
+  if (eucalyptSheet && w.raw.au && cv === COVER.EVERGREEN) {
+    planEucalyptForest(c);
+    return;
+  }
   if (rel >= 2 && closedForest(w, i)) {
     planForestRidges(c, treeType);
     return;
@@ -918,6 +951,34 @@ function closedForest(w, i) {
   return w.raw.au && (w.cover[i] === COVER.EVERGREEN || w.cover[i] === COVER.DECIDUOUS);
 }
 
+function planEucalyptForest({ w, i, h, vary, up, rel, cv, forestPct, lod }) {
+  const side = h(460) < 0.5 ? -1 : 1;
+  const lean = rel ? Math.sin(RIDGE_ANG[ridgeAngle(w, i)]) : 0;
+  const rise = rel * 0.045;
+  const offset = (h(461) - 0.5) * 0.16;
+  const density = Math.min(1, forestPct / 90);
+  if (rel) {
+    const tone = hillTone(w, cv, i);
+    up("hill", tone, vary(462, NV_HILL), offset, 0.20, 0.74 + 0.15 * rel, -0.8);
+  }
+  // Keep the main stand in place across zooms. Stagger smaller stands along the slope
+  // so the visible pale trunks and the gaps between crowns survive at regional scale.
+  const variant = vary(463, 4);
+  up("gumGrove", "", variant, offset - side * 0.13, 0.36 - rise, 0.70 + 0.24 * density);
+  if (lod === "far") return;
+  const rear = forestPct >= 65 ? 4 + vary(464, 2) : (variant + 1) % 4;
+  up("gumGrove", "", rear, side * (0.29 + 0.08 * h(465)),
+    0.12 + lean * side * 0.08 - rise, 0.49 + density * 0.20);
+  if (atLeast(lod, "near") && forestPct >= 45) {
+    up("gumGrove", "", (variant + 2) % 4, side * (0.22 + h(466) * 0.14),
+      0.46 + h(467) * 0.12, 0.44 + density * 0.20);
+    if (forestPct >= 70) {
+      up("gumGrove", "", 4 + vary(468, 2), -side * 0.41,
+        0.39 + h(469) * 0.16, 0.42 + h(470) * 0.14);
+    }
+  }
+}
+
 /** Steep forested terrain reads as canopy across rounded ridges and gullies. */
 function planForestRidges({ w, i, h, vary, up, rel, forestPct, lod }, treeType) {
   const angle = Math.round(ridgeAngle(w, i) / 2) * 2;
@@ -1075,6 +1136,7 @@ function hillTone(w, cv, i) {
 // Boxes are in R units around the stamp's anchor (base point for upright art, hex centre for ground art).
 const HEX_BOX = { x0: -0.92, y0: -1.02, x1: 0.92, y1: 1.02 };
 const SPRITES = {
+  gumGrove: { box: { x0: -0.52, y0: -1, x1: 0.56, y1: 0.05 }, paint: paintGumGrove },
   clump: { box: { x0: -0.54, y0: -0.76, x1: 0.7, y1: 0.18 }, paint: paintClump },
   tree: { box: { x0: -0.2, y0: -0.6, x1: 0.32, y1: 0.1 }, paint: paintTree },
   mtn: { box: { x0: -1.0, y0: -1.46, x1: 1.12, y1: 0.26 }, paint: paintMountain },
@@ -1285,6 +1347,14 @@ function conifTree(g, x, y, h, pal, px, shadow = true, snow = false) {
     g.stroke();
     g.globalAlpha = 1;
   }
+}
+
+function paintGumGrove(g, upx, variant) {
+  const side = eucalyptSheet.naturalWidth / 2;
+  softShadow(g, 0.09, -0.04, 0.46, 0.09, 0.32);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(eucalyptSheet, (variant % 2) * side, Math.floor(variant / 2) * side,
+    side, side, -0.5, -1, 1, 1);
 }
 
 function paintClump(g, upx, v, kind) {

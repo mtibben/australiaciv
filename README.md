@@ -21,6 +21,7 @@ Run `mise run dev` to preview the atlas at [localhost:8000](http://127.0.0.1:800
 | --- | --- |
 | World | 49,949 hexes with a fixed 20 km circumradius at every zoom. Majority land or water comes from 37 sub-hex samples. Australia occupies 7,400 land hexes. The finer ABS 2021 shoreline provides the drawn coast and islands. Neighbouring land, the continental shelf, rivers, salt lakes and reefs provide geographic context. |
 | Environment | Elevation samples, NVIS vegetation, IBRA bioregions and ABARES land use inform the relief, cover, forest, cropland and wetland views. |
+| Bushfire history | Share of each hex’s mapped land inside a recorded bushfire boundary from July 2020 to June 2025. Overlapping footprints count once. The lens excludes planned burns and unclassified fires. Hover or drag its percentage scale to highlight matching hexes. |
 | Population | 102 ABS Significant Urban Areas and 2,450 Statistical Areas Level 2. Regional population estimates are for June 2025. The growth lens compares June 2024 with June 2025. City history uses the ABS annual series. |
 | Households and work | 2021 Census medians for age, weekly household income and weekly rent. Five workforce yields count residents employed in groups of industries. The occupations, ages, qualifications, birthplaces and commute figures are drawn from the same Census. |
 | Industry and transport | 346 mines in the Geoscience Australia 2025 inventory, 269 power stations of at least 30 MW in the WRI inventory, 156 airports, 50 ports, generalised roads and railways. |

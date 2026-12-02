@@ -18,7 +18,9 @@ export function formatLensValue(lens, v) {
     case "category": return lens.categories?.[Math.round(v)]?.name ?? "no data";
     case "aud": return "$" + Math.round(v).toLocaleString("en-AU");
     case "usd": return "$" + compact(v);
-    case "pct": return (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
+    case "pct":
+      if (v > 0 && v < 0.0005) return "<0.1%";
+      return (v * 100).toFixed(v !== 0 && v < 0.1 ? 1 : 0) + "%";
     case "int": return intish(v) + (lens.unit?.startsWith("people") ? " /km²" : lens.unit ? " " + lens.unit : "");
     case "minutes": return v.toFixed(0) + " min";
     case "years": return v.toFixed(1) + " yrs";

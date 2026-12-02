@@ -77,6 +77,13 @@ def check_game():
     assert all(y["unit"] == "workers" for y in nation["yields"])
     sources = {s["id"] for s in native("sources")}
     assert all(l["source"] in sources for l in lenses.values())
+    fire = lenses["bushfires"]
+    assert fire["group"] == "terrain" and fire["format"] == "pct" and fire["domain"] == [0, 1]
+    assert all((v is not None and 0 <= v <= 1) if owner >= 0 else v is None
+               for owner, v in zip(world["owner"], fire["values"]))
+    # The Grampians hex includes the 2024–25 fire. A misplaced grid or missing
+    # state layer would markedly change its recorded land share.
+    assert 0.64 < fire["values"][35289] < 0.68
     stats = native("tile-stats")
     landscapes = [world["au"]["biomes"][code] for code in world["au"]["biome"]]
     suburban = {i for i, name in enumerate(landscapes) if name == "suburban"}

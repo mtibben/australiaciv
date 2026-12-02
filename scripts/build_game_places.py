@@ -145,6 +145,13 @@ class Grid:
         theta=self.n*math.radians(lon-132)
         return (rho*math.sin(theta)+self.ox, rho*math.cos(theta)-self.rho0+self.oy)
 
+    def land_polygons(self):
+        from shapely.geometry import Polygon
+        corners = [(self.r * math.cos(math.radians(60*k-90)), self.r * math.sin(math.radians(60*k-90)))
+                   for k in range(6)]
+        return [Polygon([(self.cells[i][0]+dx, self.cells[i][1]+dy) for dx, dy in corners])
+                for i in self.land]
+
     def closest(self,x,y,cells):
         return min(cells,key=lambda i:(self.cells[i][0]-x)**2+(self.cells[i][1]-y)**2)
 
@@ -203,10 +210,7 @@ def city_footprints(grid, cities, geometry):
     from shapely.geometry import Polygon
     from shapely.strtree import STRtree
 
-    corners = [(grid.r*math.cos(math.radians(60*k-90)), grid.r*math.sin(math.radians(60*k-90)))
-               for k in range(6)]
-    hexes = [Polygon([(grid.cells[i][0]+dx, grid.cells[i][1]+dy) for dx, dy in corners])
-             for i in grid.land]
+    hexes = grid.land_polygons()
     tree = STRtree(hexes)
     minimum_area = hexes[0].area * 0.05
     cores = {city["cell"]: city["id"] for city in cities}
@@ -557,6 +561,12 @@ def sources(raw, world):
     add("abs_shoreline", shoreline["name"], abs_, shoreline["url"], CC, shoreline["detail"],
         ["Coasts and islands", "Coastal site placement"], "ASGS Edition 3, 2021")
     entries[-1]["files"] = [s for s in world["au"]["inputs"] if s["file"] == "abs-aus-2021.zip"]
+    add("ga_bushfires", "Historical Bushfire Extents 2020–25", "Geoscience Australia",
+        "https://www.arcgis.com/home/item.html?id=8f7e2ae98cdd40feacfc06e001615243", CC,
+        "© Commonwealth of Australia (Geoscience Australia). Both published layers contribute records classified as bushfire. "
+        "Boundaries are clipped to each hex and its mapped Australian shoreline. Overlaps count once. "
+        "A perimeter can include unburnt patches. Reporting varies by jurisdiction.",
+        ["Bushfire history"], "July 2020 – June 2025")
     add("abs_census","2021 Census General Community Profiles",abs_,"https://www.abs.gov.au/census/find-census-data/datapacks",CC,
         "City yields count employed residents by the industry of their main job. State and national values come from their own published Census tables. Weekly medians use 2021 Australian dollars.",
         ["Workforce yields","Age, income and rent","City and state details"],"2021 Census",["sua","ste","aus"])

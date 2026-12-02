@@ -1,6 +1,8 @@
 """Build the original viewer's dense lens arrays from Australian observations."""
 import json
+import os
 from pathlib import Path
+from bushfires import land_shares
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 load = lambda path: json.loads((DIST / path).read_text())
@@ -18,6 +20,7 @@ def add(key, group, name, icon, unit, fmt, domain, ramp, desc, source, values, s
     lenses.append(dict(id=key, group=group, name=name, icon=icon, unit=unit, format=fmt,
                        domain=domain, ramp=ramp, description=desc, source=source, values=values,
                        higher_is="neutral", scale=scale))
+    return lenses[-1]
 
 add("density", "people", "Population density", "l-people", "people / km²", "int", [0.1,3000], warm,
     "Estimated residents per square kilometre of mapped land in each hex, June 2025.",
@@ -38,6 +41,11 @@ for key, name, icon, unit, fmt, domain, description in [
         "abs_census", values)
 add("elevation","terrain","Elevation","terrain","m","int",[0,1600],["#609375","#aec188","#dbc581","#bf845d","#f2e0c6"],
     "Mean sampled elevation above sea level within each land hex.","terrain_tiles",[v if o>=0 else None for v,o in zip(world["elev"],world["owner"])])
+fire = add("bushfires", "terrain", "Bushfire history", "l-bushfire", "share of mapped land", "pct", [0, 1],
+           ["#ddd8bd", "#e6b57a", "#d9874c", "#b45635", "#80352e", "#50232a"],
+           "Land inside a recorded bushfire boundary, July 2020 to June 2025.",
+           "ga_bushfires", land_shares(world, os.environ.get("ATLAS_DATA_CACHE", "/tmp/australia-civ-data")))
+fire["note"] = "0% means no bushfire was recorded here. Prescribed burns and fires of unknown type are excluded."
 for key,field,title,icon in [("forests","forest","Forest cover","l-forest"),("farmland","crop","Cropland","l-farmland"),("wetlands","wetland","Wetlands","terrain")]:
     values = [round(v/100,3) if o>=0 and v is not None else None for v,o in zip(world["pct"][field],world["owner"])]
     add(key,"terrain",title,icon,"share of sampled land","pct",[0,1],blue if key=="wetlands" else green,
